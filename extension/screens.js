@@ -70,7 +70,7 @@ const LINES = [
   "What are you hoping to find?", "Will you remember this tomorrow?",
 ];
 const fade = {
-  name: "Fade in and out", about: "Questions fade in, then fade away",
+  name: "Fading", about: "Questions fade in, then fade away",
   start(stage, o) {
     const line = el("p", "fade"); stage.append(line);
     const first = Math.floor(Math.random() * LINES.length);
@@ -86,7 +86,7 @@ const fade = {
 const slide = {
   name: "Slow slider", about: "Drag it across slowly. Let go and it slips back",
   start(stage, o) {
-    const label = el("label", "slide", "Drag to the end. It only moves slowly.");
+    const label = el("label", "slide", "Drag slowly to the end");
     const range = el("input");
     Object.assign(range, { type: "range", min: 0, max: 1000, value: 0 });
     label.append(range); stage.append(label);

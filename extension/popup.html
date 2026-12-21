@@ -1,16 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>HoldUp</title><link rel="stylesheet" href="popup.css"></head>
-<body>
-<h1>HoldUp</h1>
-<button id="addThis" class="solid" hidden></button>
-<form id="add">
-  <input id="site" aria-label="Site to pause" placeholder="youtube.com" autocomplete="off" spellcheck="false">
-  <button>Add</button>
-</form>
-<p id="error" role="alert"></p>
-<ul id="list"></ul>
-<button id="settings">Wait screens and settings</button>
-<script type="module" src="popup.js"></script>
-</body>
+<head><meta charset="utf-8"><title>HoldUp</title><link rel="stylesheet" href="panel.css">
+<style>body { margin: 0; width: 350px; }</style></head>
+<body><div id="panel"></div><script type="module" src="popup.js"></script></body>
 </html>

@@ -7,7 +7,7 @@ A Chrome extension that puts a pause in front of distracting sites.
 1. You open a site on your list and get a wait screen.
 2. After the wait you get in, for a fixed time or a time you pick on a slider.
 3. When time is up you can take 1 more minute, once.
-4. Then the site locks for as long as you set.
+4. Then the site locks, for a fixed time or a time you pick on a slider.
 
 Each site also has a daily number of opens, which resets at midnight.
 
@@ -18,6 +18,8 @@ Each site also has a daily number of opens, which resets at midnight.
 1. Download this repo (Code > Download ZIP) and unzip it.
 2. Open `chrome://extensions` and turn on Developer mode.
 3. Click **Load unpacked** and pick the `extension` folder.
+
+Click the HoldUp icon in the toolbar to add sites and change settings.
 
 ## Demo
 
@@ -35,7 +37,7 @@ Then open http://localhost:8000.
 | `extension/background.js` | Watches tabs and shows the pause page |
 | `extension/screens.js` | The wait screens. Copy one to make your own |
 | `extension/pauseview.js` | Draws the pause page |
-| `extension/settingsview.js` | Draws the settings form |
+| `extension/panel.js` | The panel behind the toolbar icon: sites and settings |
 
 ## Privacy
 

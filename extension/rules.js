@@ -6,11 +6,13 @@ export const DEFAULTS = {
   minutes: 5,
   maxMinutes: 30,
   extra: true,         // offer 1 more minute when time is up
+  lockMode: "fixed",   // "fixed" = always `lock`, "slider" = pick up to `maxLock` when time is up
   lock: 10,            // minutes locked after each use, 0 = off
+  maxLock: 60,
   opens: 10,           // opens per day, per site
   phrase: "I am choosing to open this",
 };
-const GRACE = 60000; // how long the "1 more minute" offer stays up
+const GRACE = 60000; // how long the "Time's up" choices stay up
 
 export function today(d = new Date()) {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -45,22 +47,24 @@ export async function load() {
   return s;
 }
 
-// open -> ended ("1 more minute?") -> locked -> wait, or done for the day
+// open -> ended (1 more minute? how long to lock?) -> locked -> wait, or done for the day
 export function stateOf(site, s, now = Date.now()) {
-  const last = s.sessions[site]; // { until, extraUsed }
+  const last = s.sessions[site]; // { until, extraUsed, lock }, lock is set once it is decided
   if (last) {
     if (now < last.until) return { state: "open", until: last.until };
-    if (s.settings.extra && !last.extraUsed && now < last.until + GRACE)
-      return { state: "ended", until: last.until + GRACE };
-    const lockEnd = last.until + s.settings.lock * 60000;
+    const canExtra = s.settings.extra && !last.extraUsed;
+    const canPick = s.settings.lockMode === "slider";
+    if (last.lock == null && (canExtra || canPick) && now < last.until + GRACE)
+      return { state: "ended", until: last.until + GRACE, canExtra, canPick };
+    const lockEnd = last.until + (last.lock ?? s.settings.lock) * 60000;
     if (now < lockEnd) return { state: "locked", until: lockEnd };
   }
   const used = s.usage.counts[site] || 0;
   return { state: used >= s.settings.opens ? "done" : "wait", used };
 }
 
-async function saveSession(site, s, until, extraUsed) {
-  s.sessions[site] = { until, extraUsed };
+async function saveSession(site, s, until, extraUsed, lock) {
+  s.sessions[site] = { until, extraUsed, lock };
   await chrome.storage.local.set({ usage: s.usage, sessions: s.sessions });
   if (until > Date.now()) await chrome.alarms.create("end:" + site, { when: until + 250 });
 }
@@ -79,13 +83,16 @@ export async function openSite(site, minutes) {
 // One extra minute, once per use
 export async function oneMoreMinute(site) {
   const s = await load();
-  if (stateOf(site, s).state !== "ended") return false;
+  if (!stateOf(site, s).canExtra) return false;
   await saveSession(site, s, Date.now() + 60000, true);
   return true;
 }
 
-// Turned the extra minute down, so the lock starts now
-export async function finish(site) {
+// Lock now, for the time picked on the slider or the time in settings
+export async function lockNow(site, minutes) {
   const s = await load();
-  if (stateOf(site, s).state === "ended") await saveSession(site, s, Date.now(), true);
+  const now = stateOf(site, s);
+  if (now.state !== "ended") return;
+  const lock = now.canPick ? Math.min(s.settings.maxLock, Math.max(1, minutes)) : s.settings.lock;
+  await saveSession(site, s, Date.now(), true, lock);
 }

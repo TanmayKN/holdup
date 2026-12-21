@@ -1,5 +1,5 @@
 import { load } from "./rules.js";
-import { mountSettings } from "./settingsview.js";
+import { mountPanel } from "./panel.js";
 import { mountPause } from "./pauseview.js";
 
 let stop = () => {};
@@ -9,5 +9,5 @@ async function preview(settings) {
     site: "example.com", preview: settings, onGo() {}, onLeave: () => preview(settings),
   });
 }
-await mountSettings(document.getElementById("form"), preview);
+await mountPanel(document.getElementById("panel"), { tab: "settings", onChange: preview });
 preview((await load()).settings);

@@ -3,21 +3,17 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>HoldUp settings</title>
-<link rel="stylesheet" href="pause.css"><link rel="stylesheet" href="settings.css">
+<link rel="stylesheet" href="pause.css"><link rel="stylesheet" href="panel.css">
 <style>
-body { margin: 0; background: #fff9ea; }
-.page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.page > .settings { padding: 32px; max-width: 680px; width: 100%; justify-self: end; }
-.page > .pause { position: sticky; top: 0; height: 100vh; overflow: auto; }
-.settings h1 { font-size: 30px; margin: 0 0 24px; }
-@media (max-width: 860px) { .page { grid-template-columns: minmax(0, 1fr); } .page > .pause { position: static; height: auto; min-height: 560px; } }
+body { margin: 0; display: grid; grid-template-columns: 400px minmax(0, 1fr); background: #fbfaf7; }
+#panel { padding: 24px; }
+.pause { position: sticky; top: 0; height: 100vh; overflow: auto; border-left: 1px solid #ebe8e0; }
+@media (max-width: 760px) { body { grid-template-columns: minmax(0, 1fr); } .pause { position: static; height: auto; min-height: 520px; border: 0; } }
 </style>
 </head>
 <body>
-<div class="page">
-  <div class="settings"><h1>HoldUp settings</h1><div id="form"></div></div>
-  <section class="pause" aria-label="Preview"><div id="root"></div></section>
-</div>
+<div id="panel"></div>
+<section class="pause" aria-label="Preview"><div id="root"></div></section>
 <script type="module" src="options.js"></script>
 </body>
 </html>

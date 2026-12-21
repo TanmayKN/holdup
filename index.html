@@ -1,48 +1,41 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>HoldUp demo</title>
-<meta name="claude:search" content="A clickable demo of HoldUp, a browser extension that puts a pause screen in front of distracting sites. A pretend browser opens a made-up video site behind a wait screen, and a settings panel changes the wait screen, time, extra minute and lock. Marigold yellow and dark brown. Similar to ScreenZen or One Sec.">
+<meta name="claude:search" content="A clickable demo of HoldUp, a browser extension that puts a pause screen in front of distracting sites. A pretend browser opens a made-up video site behind a wait screen, and tapping the toolbar icon opens a panel to change the wait screen, time, extra minute and lock. Clean off-white with yellow. Similar to ScreenZen or One Sec.">
 <meta name="viewport" content="width=device-width">
-<link rel="stylesheet" href="extension/pause.css"><link rel="stylesheet" href="extension/settings.css">
+<link rel="stylesheet" href="extension/pause.css"><link rel="stylesheet" href="extension/panel.css">
 <style>
 :root{color-scheme:light}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:#fff9ea;color:#211a12;font:16px/1.5 system-ui,sans-serif;overflow-x:clip}
-.top{background:#211a12;color:#fff9ea;padding:18px 24px}
-.top h1{font-size:32px;line-height:1.1;margin:0 0 4px}.top p{margin:0}
-.wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);max-width:1320px;margin:auto}
-.demo{padding:24px;position:sticky;top:0;align-self:start}
-.win{border:3px solid #211a12;border-radius:10px;overflow:hidden;background:#fff}
-.bar{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:3px solid #211a12;background:#efe3c2}
-.bar span{flex:1;background:#fff;border-radius:6px;padding:4px 10px;font-size:14px}
-.bar b{font-variant-numeric:tabular-nums;font-size:14px}
-#screen{height:600px;overflow:auto}
-#screen .pause{min-height:100%}
-.feed{padding:18px;background:#fff}.feed h2{margin:0 0 12px;font-size:24px}
-.feed div{height:130px;border-radius:8px;margin-bottom:6px}.feed p{margin:0 0 16px;font-weight:600}
-.blank{height:100%;display:grid;place-content:center;justify-items:center;gap:14px;padding:20px;text-align:center}
-.blank h2{margin:0}
-.btn{font:600 15px/1.3 system-ui,sans-serif;color:inherit;background:#fff9ea;border:2px solid #211a12;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
-.btn:disabled{opacity:.45;cursor:default}.btn:focus-visible{outline:3px solid #0b3fa8;outline-offset:2px}
-.skip{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.side{padding:24px}
-@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.demo{position:static;padding:14px}.side{padding:14px}}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#ffc845;color:#1f1d1a;font:16px/1.5 system-ui,sans-serif;min-height:100vh;padding:20px 16px}
+main{max-width:900px;margin:auto}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+h1.t{font-size:20px;margin:0}
+.btn{font:600 14px/1.3 system-ui,sans-serif;color:inherit;background:#fff;border:0;border-radius:10px;padding:12px 14px;min-height:44px;cursor:pointer}
+.btn:focus-visible,#icon:focus-visible{outline:3px solid #2f6fed;outline-offset:2px}
+.win{position:relative;background:#fbfaf7;border-radius:16px;overflow:hidden}
+.bar{display:flex;gap:10px;align-items:center;padding:10px 12px;background:#fff;border-bottom:1px solid #ebe8e0}
+.bar span{flex:1;background:#f3f1ec;border-radius:10px;padding:8px 14px;font-size:14px}
+.bar b{font-size:14px;font-variant-numeric:tabular-nums}
+#icon{width:44px;height:44px;border:0;border-radius:12px;background:none;padding:8px;cursor:pointer}
+#icon[aria-expanded=true]{background:#ebe8e0}#icon img{display:block;width:28px;height:28px}
+#screen{height:min(660px,calc(100vh - 160px));min-height:560px;overflow:auto}#screen .pause{min-height:100%}
+#panel{position:absolute;top:60px;right:10px;width:min(350px,calc(100% - 20px));max-height:calc(100% - 72px);overflow:auto;border-radius:14px;box-shadow:0 0 0 1px #dedad0,0 14px 40px #0003;z-index:2}
+.feed{padding:24px;max-width:560px;margin:auto}.feed h2{margin:0 0 16px;font-size:22px}
+.feed div{height:170px;border-radius:14px;margin-bottom:8px}.feed p{margin:0 0 22px;font-weight:600}
+.blank{height:100%;display:grid;place-content:center;justify-items:center;gap:16px;padding:20px;text-align:center}
+.blank h2{margin:0;font-size:28px}.blank .btn{background:#ebe8e0}
 </style></head><body>
-<header class="top"><h1>HoldUp demo</h1><p>Get past the wait screen, then change a setting and try again.</p></header>
-<div class="wrap">
-  <section class="demo" aria-label="Pretend browser">
-    <div class="win"><div class="bar"><span id="addr"></span><b id="left"></b></div><div id="screen"></div></div>
-    <div class="skip">
-      <button class="btn" id="skipTime">Skip to time's up</button>
-      <button class="btn" id="skipLock">Skip the lock</button>
-      <button class="btn" id="reset">Start over</button>
-    </div>
-  </section>
-  <section class="side settings" id="form" aria-label="Settings"></section>
-</div>
+<main>
+  <div class="head"><h1 class="t">Tap the yellow icon to change settings</h1><button class="btn" id="skip"></button></div>
+  <div class="win">
+    <div class="bar"><span id="addr"></span><b id="left"></b><button id="icon" aria-label="HoldUp" aria-expanded="false"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAASDUlEQVR4Xu2dbXBc1XnH/+fce3el1ZtlI9sYF+yCi7FJTA3EwdBIBst2U5yW6aybgSRMZ0oDH2hK0qH90FZWOi0JHdIyk7S0ySRpG9LWC2lp7eAXQBIU7NgGe2gtTGZIbGMTY2zZet23e87pPOfurlfSSrurXUlXvuc3CK/l3XvPPc//POc5b/sAhkDDZvvplZr9MswqDPSfmtUyzARkaKWilupqtfWfHeAzcd+5wGzWzbR6AG3ktlaO7jbJOjvlOGOQ9PdubMKiMEf/XDBVFWkCcGFIoa27nzE2zgNoz9jdaqGtTTJWoO6qxLQIQO2IWlQ+ti0msuVUb29dBDexFpLfAilXQ6llAFsApRYAzKYnnp7S+BAyN9W8YhIMF8DQB+B9cPTC4kfgqLfYx/a+n6s71cER62X59VktqioAbfhjMcU6oVu7Otq+HC77TSjcC4nbUMubYHNoY4u8n1yFVOux5ghU+xYDOLv8J9XLiDsCi70FsBfB2X+ytbt7c2LYEbWqKYSqCEC7q1iUZwumDm1qB8dDkPg06uw6uApICsCVEoxlugLFoANAVpUyzF107ZH7y8hfMXBuIcwBh5MY0mDYB6W+w27b9x+6YZFH2N6JbEOrhIornwI6xjxXrw603w2H/wks1g6bAcMuxbf0PwbFOFjl9wsEipqGkhlR2KizvcdOiwOQ6smcELpabbahx62kTioSQLYAqmfz1ajHE+B4ULv4oTS1clK1MXrlKCgSA4CIbenuIi3+CyPpx9ldXe/qbjcak0x7kfKZ0lBMD1s6wEl96iftUTSoN1FrPYiEkBhKCzAyPLNMi68KzKtLZmHE9eo3ZH0GEeeg+smmR6jbJeOrjo4p2bJsD6AN3wmpY/aDm55CrfUYUhJISRcMGV9lmFaUErC4hXqbYoQf4IJ6mG3eN0yxQblDxrIEkL2BOnxvBCr1HBqcX8elpNDBHLV6w8yh4wQINDk2ht3DGExuZRt6zpY7SihZALmWT8aXqV1otNvQl0qDM2fmntowDqnSaHIcxEUvBpP3lCuCkgSQm6/f2x5BM3ai3mlDfyoNZozvC2ikVW/bSIpjGGbtrHXPLygmKDj7OoaibtszfpRjewdDM55DozG+76DYayjtosZajVr5ojraXofter6taAMvKgCaj9bj/E3/8xSaQlu02zct338wZmMgnUaDswYJ9U86GKS1hCJMqpBsQKHeaL8PjfaPMOy6UCbS9zUKacxzHPSl/pDd+dLT+RN1hZjQA+iVvOgqpY62L4SDf0BSSEhV3GMYZhvqDgTC/Em1f+NN5L311PEETGzQ1VGm3ciIegp1TgtSiubxjQD8Dk2309pL2AoBeEYXN9Y7oacv+A85139g86+hhr2KhCsAVrQ/MfgKF42OjcHUA2zdSz+cqCso3KKjq7x5ZeH+hV6unNIss2FWUYojKRSE2q52RENAzJu9LTYM1K2fdUp1aHMb6pxWvbBD89CGuQV117Q20xRegWv7P6sXi7rGjwom7tOF+6hej86t3xvmHNTeXakgxaO67N1t47bljXIJuene1zZeizA7DoUavbfHrOPPYZSEY3Ek1Tq2fu/BsWsFoz0AbeAkHPXbaHBqoSCM8ec6TCJiAVw+oJ+k5dyoRj9GABkXodhWuLRxTxWdSjT4HAoGE4IC+S269dMejrxgMCcAmjfWwd9bW1oA3I648LZxGeY2jDEkpILFV2Dp0Cr9MKoj17AvGzgW9V4n3dtR59RD0AbO4osJBt9DVhSotxms9J1eMNids/tlAWT7BoZb4OjNuuMPchjmNoqtHfsAhVz8Km9Xv+HKQXnTw0qt1M+UjfWAPAG0dXuneBSWQ+hNvSYAvFKgfQEu7TLHL+md3HlHzXKbOPPOp12lT6fofX7+qgGay6SxyURz01RgOmYyXUdN9LhIV83Ec+MUc9HObX/BWMam8xAONwLo84J+KC2A7F/UgS2NgNus3zxt1Vg+QipwqtgQgz5wMhFU7LSCoNlr0AGb8u9VCDK6pEDa4WAUH012Xaq7lIIQChato/gBKgaVi6EBDm8mAQA0Euj0BJDjkrQxD45fFn+81g5YDTaQlDh9JoUz51NeD5UHPR95h7pajusWh9C8KOQJIS4qNoI2ZJjDqrEwdD6NEx8k0T8sdSsf6wfI8yye72D5khCsJhsYEt6ZV5/owFvRlaM28Y4WQJ1Dh/h8sfanK45aUIjh+d19+P6uC3jnRAJDcdqX4m12yxZUv1aAYzMsaLJx15p6/EG0BStXRiAGXFhT9MnkeUh8Z04n8PSOj/Dy4UF82JdGyh1//yyRGo4bloZx/6b5+N17F3hlSyk6I+UP5Oij6L48yKFbvsUwkpb48l+fxr/tu4iQw1Ab5oiEM5189kSx7sO849b0uYuDLv51bx9+/EY//urhJbj/3gUQw3SOorxmKKnlN1jY99olfOlvTuPM+TQaIlyLjMpS6P70O/JE//teXH/mxTf68c3Hr8XCZhsq6SMR5OEXXY5Ct2wLeORrp/Avu/vQ0mzryidXShUsZd6fea9JALbleQF6/ciT72vvQa2YDFoq1N/zBguvHxzE57afQP+I0EYk43vxQOH7U9kI8gKL5tvYfXAAX+g4gXhSQlnZANZf+E4A1OdS5X/n+Y/wo1cv4ZoWB2lXjev3J4IM5OoADGhq4Pjjv/8Ap36eAKvhOQNNhu56bI7+PhePPX0a3GKoCXFdhmxMUgwSCL2f4oHX/28IX//eWfCIpYXlN3wlAO35HY7hC2k888IFNEYsXZFTgYwQdjg+uuTi2y+cBwtzqBIMQP0+i3D8+54+HD+VRH0t16KcCqm0wvxGG/+89yLOnEjAKlGEM4mvBKBbSA3Hod4RnDyXQg0ZbWp1ryHD1dVwdB0dgtvvwppsCJnBon4mpbDn0CBqQkwLqRIci+HigIuuI4P62fzmBXwlAC/4A46fSsDNRNqVQHqifvtsXxpnL6RB310wmRPw3D9DfMDFqQ9T+rM04qiE7KePn0x435hQycWmAV8JIEs8Iau2EZUaNHUjyXSJtc+g30s/1Ry/x2l0XZmWpgVfCqCaFU9QqyvnmtMxnVzO/WcSXwrAMHMYAQQcI4CAYwQQcIwAAo4RQMAxAgg4RgABxwgg4BgBBBwjgIBjBBBwjAACjhFAwDECCDhGAAHHCCDgGAEEHCOAgGMEEHCMAAKOEUDAMQIIOEYAAccIIOAYAQQcI4CAYwQQcIwAAo4RQMAxAgg4RgABxwgg4BgBBBwjgIBjBBBwjAACjhFAwDECCDhGAAHHCCDgGAEEHCOAgONLAVT4Bd0FKeea5by3VKbjmtXAlwLQOXmq9L3qVPGUL4i++r2kb+vOfMU8pZ6p5pd7V/OZqomvBKBtLoEVS2t0ypdKDUDf0E3pY1rm2Vg03wGlT53sgen9ipJMNFhYssBLVVOpDrPZzVYsDXuJrappvSrgKwFwyuyVkLh9VQRXz3eQogSQFViAWv5IQmL9zRGE59kQXvrUSaGUMZTZY8PaeiRTlSd/pOs11FlovaVeZ+TTz+gjfCUAMrZISTQvDuELm+fj0pDwXPcU0NeSSieTfOgzV+nWX4qYSDQqIfHA5vk6YVUiJaecgZTcft+AwH13NeH6FbWQCeG7tLK+EgBBWbrksMCXHliE1jX1ONvnImR7OYFLhYxIiXHP9bn4swcX46bVdRAjoqTWp1PTJSUWXRPG1x9egoFhqTOWUUxQKnQNKvOFfhc3XhtG5+9f7eUNLOchZgjfCUBn9xBA2Gb47p8vw91rSQRpncKFvCcZl3LyFvzJuNeBYYHBYYGvPnQ1vvg7CyEGy0shS9cWgy62tjfjm19eCuEqnZBSpzQqcn/KV0yxAwn35uW1ePary9Hc7EBV2J1NF77MHEppVind6sJ5Np7/2vX41nPn8OyeizqRUzIlJgykKMF0fYTr1LGPfXYhPvXJRsghQUlIy4YMLYYEPn9fCz6+IoInf/AhDhwbRv+Q8OKEAtBtqMta0uLgi781D1+5fxEidRZkvDTvMxvoqsllD3/tN5rhJN+DxZvh6gS9U6i66pFLvFxvIXHRxbGfxbUIXDE+BxDZpKGW44Zrw1ixrEannqWupNKgSyePjlg6eDx5KoGfnkzi4lDhvpw8/DVXOVj9y7VoaHGAEQFJI4/ZD/wuJ9rlfCX7xJ53lergjHXK0R7AtRXsZIWZ8qqHHpbRyLDf1Tn8bl1Tj1upOU8ky0z6eEWpWhUFb5Xrl7oDGfeq5LprwrhuWe3E6eN1Yb3826Lf1fevRhmqhoKCbY+y76ga0m3+wMafosa6AQlBYzDfxAjkDbyfSUbSOq80m7ZIm2yr7z/ZYD5zf1/Fe9rwjEGofsTDN7ANO89nvX7OAyilGGNMqf3o0zVY3Ymwirmcyq3yVj1VtEPxlWVLRXn9kCsH0FI7QJ9iGfvmtfBt3mvGTlCGTWB0nnnDHIaMTdPrwGl2cyxFjT37NJcF0H3O+6WS7/hvcGioDKZ0o2Z4V1+nu80aL4C2hV7PxqyjNGuGPJUYrhAUjo59ksseYHvME4B0DmHYTYAzSwcPhrmPUhbigkYvr+uH+SjT2GnmNft0rBNSdXRwtn7XGSh1BLU09lW+GRIapoqSCFsMKXESdc1v66tsi+XsOnqY19bt/Z1jFxwTCF4ZMIkaixYi9ukAsKt11M6IMQJoyyjDiWHQTdPUN4WFV0ZFBBSlOFKSxvU/HOv+dcg3tlqyU4Rq/8Y9aHDaMZSmRfRc1GiYQ9B0aK3NMOK+gzvu/BjQqXe45O9LKTDT15sVxbdAbzftf+5CQXyYli/5MzTvj+5WmkgfZdFxHoCgYFC/2PL6IUTsX0Vcb6UxXmBuIeFwhrT8ADW4EWv2jWiXP6ZJF57r397LWGcnraZ0wBr7EcOcQEEiohfCn2C37BvWrb+APy8oAMZiQu2IWmzd3p0YcH+MRseCUmJOPLiBfLhAxLLRn3obdt8/UlyHDT0F7Tfxal90FS18MdihRxGXw3pYaCaG5gK08KP00iWzHma3vZlGrDe7sj6OCQWggwZEOfvErp8hlf4K6mwLDMYL+B3y1I2OjRHxBFu3Z79SUYtti01ot6Jrq3riYEOPq/ZvfBbNofvRl0qDM8fv9RBIlHK18QfTr2LdvjbQCi+L0STAhGO54nsC23p0PAAn/hAGUjeiybkVA2kXjBX/rGHmkEqgzrYRd9+Hktv0aH87aN13QuMTRXf86Mjx2CrFbts5gjjbioQ4hnrHhoI7c09nmBRy+xHbgivPYkRsYXe88iHQwWh9p1jNFe0CsuhRwbaYUF2ti9EQfhk11ioMpE13MNtQQ6SIn4w/7N7DPvVKr+732cT9fj5FPUAWbXwSwYaesxhM3oOEOILmkKMLYEYHswPVfYNtQ8iTOeNTzFai8UvqAvIZJYLTQ60YdmNocmxwmjI28wQzh6LDEQrzHBtJ2YU+985cy9/QU1bXXHIXkE92wYh+pw61PwaL/yUcXouhNA036FxWyZ7FUBYyM8NnQyhAqCewc++f6r0cmS66rKsVWg0sFT1JFIty7RX23/1xhO1vIGzdg5QEEsIIoZrQqh5jNLdv6406CfcwEvKP2PqXerQdttO0TfGArxBT8gCjvEFmnkB7gzc3fx4MjyPMb9b7CkcEFU/oNWnjFcqFPCydcOGosTnCHIiLn0PJv8V/p/6Odfa4+XU/VSoWgDY8zTWjU9GQUe2IhrCs/3Pg+D0wdodWbFIA3oGjTP9Ew1M9wJzlw2c+wDu0lTn2ktmKr2DpZdwaC9qjCnUUCt/HOfY99undel//VF3+WKoigCxjhx/q4Kb1sFgUQm0GcBPqM3NHtLpMHoL6MX3cxgeGmA2o9vWR58yPt3WbWjq1qvfA8DKtzOGFT76iV2d1Y4taxWb3yqGqAtAF1HqOciAms8uPeibx+sHVgLoDUq2FwkootRTAPEjVBKb3Glw+wHjlk3lW3bf3A6BW/QtwdhxMHQG39qMeb7Nf2Z3MNa6uVptmZau9OF91AYyKD8jwLedYoaGJOnyrg9DiegylF8AO6GYTISQa+AWE+HC+sfM9KmLeLt5iU7pTZVoFkHsQ7RU6GLozu467e+RUo9YrFR3Nd7d6u65o3370sgedTmZEAIXQD0xs76BhTIDp1BFQtV27wVAS/w8VBnXPtrBGpgAAAABJRU5ErkJggg==" alt=""></button></div>
+    <div id="panel" hidden></div><div id="screen"></div>
+  </div>
+</main>
 <script>
 // Stand-in for the bits of Chrome that the extension uses, kept in memory
 {
-  const data = { sites: ["scrolltown.com"] };
+  const data = { sites: ["scrolltown.com"], settings: { lockMode: "slider" } };
   window.chrome = { ...window.chrome,
     storage: { local: {
       get: async (defaults) => structuredClone({ ...defaults, ...data }),
@@ -53,21 +46,25 @@ body{margin:0;background:#fff9ea;color:#211a12;font:16px/1.5 system-ui,sans-seri
 }
 </script>
 <script type="module">
-import { load, stateOf } from "./extension/rules.js";
+import { load, stateOf, matchSite } from "./extension/rules.js";
 import { mountPause } from "./extension/pauseview.js";
-import { mountSettings } from "./extension/settingsview.js";
+import { mountPanel } from "./extension/panel.js";
 
 const SITE = "scrolltown.com", $ = (id) => document.getElementById(id), screen = $("screen");
-const VIDEOS = [["Cat falls off sofa, part 47", "#7fb7c9"], ["I ate only beige food for a day", "#e08e79"], ["Ranking every spoon I own", "#a9b665"], ["You won't believe this door", "#c79bd0"]];
+const VIDEOS = [["Cat falls off sofa, part 47", "#8fc1d4"], ["I ate only beige food for a day", "#eb9f8c"], ["Ranking every spoon I own", "#b4c476"], ["You won't believe this door", "#cda6d8"]];
 let stop = () => {}, view = "";
+const now = async () => { const s = await load(); return matchSite(SITE, s.sites) ? stateOf(SITE, s) : { state: "open", until: 0 }; };
 
 async function visit() {
-  stop(); view = "pause"; $("addr").textContent = SITE;
+  stop(); stop = () => {};
+  $("addr").textContent = SITE;
+  if ((await now()).state === "open") return feed();
+  view = "pause";
   screen.innerHTML = '<div class="pause"><div class="view"></div></div>';
   stop = await mountPause(screen.querySelector(".view"), { site: SITE, onGo: feed, onLeave: blank });
 }
 function feed() {
-  stop(); stop = () => {}; view = "site"; $("addr").textContent = SITE;
+  stop(); stop = () => {}; view = "site";
   screen.innerHTML = `<div class="feed"><h2>Scrolltown (a made-up site)</h2>${VIDEOS.map(([t, c]) => `<div style="background:${c}"></div><p>${t}</p>`).join("")}</div>`;
 }
 function blank() {
@@ -75,27 +72,31 @@ function blank() {
   screen.innerHTML = `<div class="blank"><h2>Good call.</h2><button class="btn">Go to ${SITE} anyway</button></div>`;
   screen.querySelector("button").onclick = visit;
 }
-async function moveSession(change) {
-  const s = await load();
-  if (!s.sessions[SITE]) return;
-  change(s.sessions[SITE], s);
-  await chrome.storage.local.set({ sessions: s.sessions });
-  visit();
+function toggle(show) {
+  $("panel").hidden = !show;
+  $("icon").setAttribute("aria-expanded", show);
+  if (show) mountPanel($("panel"), { tab: "settings", tabUrl: "https://" + SITE, onChange: () => { if (view !== "blank") visit(); } });
 }
-$("skipTime").onclick = () => moveSession((x) => { x.until = Date.now(); });
-$("skipLock").onclick = () => moveSession((x, s) => { x.until = Date.now() - s.settings.lock * 60000 - 60001; });
-$("reset").onclick = async () => { await chrome.storage.local.set({ sessions: {}, usage: { day: "", counts: {} } }); visit(); };
+$("icon").onclick = () => toggle($("panel").hidden);
+screen.addEventListener("pointerdown", () => toggle(false));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggle(false); });
 
-setInterval(async () => {
-  const s = await load(), now = stateOf(SITE, s);
-  $("skipTime").disabled = now.state !== "open";
-  $("skipLock").disabled = now.state !== "locked";
-  const sec = now.state === "open" ? Math.ceil((now.until - Date.now()) / 1000) : 0;
-  $("left").textContent = sec && view === "site" ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")} left` : "";
-  if (view === "site" && now.state !== "open") visit(); // what background.js does
-}, 250);
+$("skip").onclick = async () => {
+  const s = await load(), { state } = await now(), last = s.sessions[SITE];
+  if (state === "open" && last) last.until = Date.now();           // jump to time's up
+  else { s.sessions = {}; if (state === "done") s.usage.counts = {}; } // end the lock, or start over
+  await chrome.storage.local.set({ sessions: s.sessions, usage: s.usage });
+  toggle(false); visit();
+};
 
-await mountSettings($("form"), () => { if (view === "pause") visit(); });
-visit();
+async function tick() {
+  const n = await now(), sec = n.state === "open" && n.until ? Math.ceil((n.until - Date.now()) / 1000) : 0;
+  const text = sec ? "Skip to time's up" : n.state === "locked" ? "Skip the lock" : "Start over";
+  if ($("skip").textContent !== text) $("skip").textContent = text;
+  $("left").textContent = sec && view === "site" ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}` : "";
+  if (view === "site" && n.state !== "open") visit(); // what background.js does
+}
+setInterval(tick, 250);
+visit(); tick();
 </script>
 </body></html>
