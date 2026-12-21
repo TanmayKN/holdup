@@ -1,6 +1,6 @@
 // The panel behind the toolbar icon: your sites and all the settings.
 // Every change is saved straight away.
-import { load, cleanSite, matchSite } from "./rules.js";
+import { load, cleanSite, matchSite, clock, onBreak, canUndo, startBreak, endBreak } from "./rules.js";
 import { SCREENS } from "./screens.js";
 
 const number = (key, text, min, max, step, unit) => `
@@ -14,13 +14,28 @@ const choice = (key, text) => `
   <label><input type="radio" name="${key}" value="slider">Slider</label></span></div>`;
 const chip = (id, name) => `<label><input type="radio" name="screen" value="${id}">${name}</label>`;
 
+// Stops on the break slider, in minutes
+const STOPS = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720, 1440];
+const long = (m) => m < 60 ? `${m} min` : m === 1440 ? "1 day" : m === 60 ? "1 hour" : `${m / 60} hours`;
+const at = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
 const HTML = `
-  <nav><button data-tab="sites">Sites</button><button data-tab="settings">Settings</button></nav>
+  <nav><button data-tab="sites">Sites</button><button data-tab="break">Break</button><button data-tab="settings">Settings</button></nav>
   <div data-page="sites">
     <button id="addThis" class="solid" hidden></button>
     <form id="add"><input id="site" aria-label="Site to pause" placeholder="Add a site, like youtube.com" autocomplete="off" spellcheck="false"><button>Add</button></form>
     <p id="error" role="alert"></p>
     <ul id="list"></ul><p class="empty">No sites yet.</p>
+  </div>
+  <div data-page="break" class="break">
+    <div class="idle">
+      <div class="seg" role="radiogroup" aria-label="Kind of break">
+        <label><input type="radio" name="kind" value="block" checked>Lock all my sites</label>
+        <label><input type="radio" name="kind" value="off">Turn HoldUp off</label></div>
+      <label><b class="big"></b><input type="range" min="0" max="${STOPS.length - 1}" value="3"></label>
+      <button class="solid start">Start break</button><p class="hint"></p>
+    </div>
+    <div class="busy"><b class="big"></b><p class="what"></p><button class="end"></button></div>
   </div>
   <div data-page="settings">
     <h2>Wait screen</h2>
@@ -43,7 +58,37 @@ export async function mountPanel(root, { tabUrl, tab = "sites", onChange = () =>
   root.classList.add("panel");
   root.innerHTML = HTML;
   const $ = (q) => root.querySelector(q);
-  let settings;
+  let settings, timer;
+  const range = $(".break [type=range]");
+  const kind = () => $("[name=kind]:checked").value;
+
+  function drawIdle() {
+    const m = STOPS[range.value];
+    $(".idle .big").textContent = long(m);
+    range.style.setProperty("--at", (range.value / range.max) * 100 + "%");
+    range.setAttribute("aria-valuetext", long(m));
+    $(".hint").textContent = kind() === "block"
+      ? "No opens at all until it ends. You can undo it in the first minute."
+      : "Your sites open normally. You can switch HoldUp back on any time.";
+  }
+  function drawBreak(b) {
+    $(".idle").hidden = !!b; $(".busy").hidden = !b;
+    root.querySelectorAll("#list button").forEach((x) => (x.disabled = b?.kind === "block")); // no dodging it
+    clearInterval(timer);
+    if (!b) return drawIdle();
+    const tick = () => {
+      if (!root.contains(range)) return clearInterval(timer); // panel was redrawn
+      if (Date.now() >= b.until) return drawBreak(null);
+      $(".busy .big").textContent = clock(b.until - Date.now());
+      $(".end").hidden = !canUndo(b);
+    };
+    $(".what").textContent = `${b.kind === "block" ? "All your sites are locked" : "HoldUp is off"} until ${at(b.until)}`;
+    $(".end").textContent = b.kind === "block" ? "Undo" : "Turn HoldUp back on";
+    timer = setInterval(tick, 250); tick();
+  }
+  range.oninput = drawIdle;
+  $(".start").onclick = async () => { await startBreak(kind(), STOPS[range.value]); await draw(); onChange(settings); };
+  $(".end").onclick = async () => { await endBreak(); await draw(); onChange(settings); };
 
   function open(name) {
     root.querySelectorAll("[data-page]").forEach((p) => (p.hidden = p.dataset.page !== name));
@@ -77,7 +122,8 @@ export async function mountPanel(root, { tabUrl, tab = "sites", onChange = () =>
       if (i.type === "checkbox") i.checked = settings[i.dataset.key];
       else i.value = settings[i.dataset.key];
     });
-    root.querySelectorAll("[type=radio]").forEach((r) => (r.checked = settings[r.name] === r.value));
+    root.querySelectorAll("[type=radio]").forEach((r) => { if (r.name !== "kind") r.checked = settings[r.name] === r.value; });
+    drawBreak(onBreak(s));
     const row = (k) => $(`[data-row=${k}]`);
     row("phrase").hidden = !["type", "random"].includes(settings.screen);
     row("maxMinutes").hidden = settings.mode !== "slider";
@@ -106,6 +152,7 @@ export async function mountPanel(root, { tabUrl, tab = "sites", onChange = () =>
   };
   root.onchange = async ({ target: i }) => {
     const key = i.dataset.key || i.name;
+    if (key === "kind") return drawIdle();
     if (!key) return;
     const s = (await load()).settings;
     if (i.type === "checkbox") s[key] = i.checked;

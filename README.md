@@ -9,6 +9,8 @@ A Chrome extension that puts a pause in front of distracting sites.
 3. When time is up you can take 1 more minute, once.
 4. Then the site locks, for a fixed time or a time you pick on a slider.
 
+**Breaks:** lock all your sites, or switch HoldUp off, for 15 minutes to 1 day.
+
 Each site also has a daily number of opens, which resets at midnight.
 
 **Wait screens:** pause bars, breathing, fading questions, slow slider, press and hold, type a sentence, quick maths, catch the dots, or a random one.

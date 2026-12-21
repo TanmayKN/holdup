@@ -1,5 +1,5 @@
 // Draws the pause page for one site, whatever state it is in.
-import { load, stateOf, openSite, oneMoreMinute, lockNow } from "./rules.js";
+import { clock, load, stateOf, openSite, oneMoreMinute, lockNow } from "./rules.js";
 import { pickScreen } from "./screens.js";
 
 const HTML = `
@@ -8,11 +8,6 @@ const HTML = `
   <label class="pick" hidden><b></b><input type="range" min="1"></label>
   <div class="actions"><button class="leave solid"></button><button class="go"></button></div>
   <p class="note"></p>`;
-
-const clock = (ms) => {
-  const s = Math.max(0, Math.ceil(ms / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-};
 
 // preview = settings to show the wait screen with, without changing anything
 export async function mountPause(root, { site, onGo, onLeave, preview }) {
@@ -79,8 +74,10 @@ export async function mountPause(root, { site, onGo, onLeave, preview }) {
     }
     go.hidden = now.state !== "wait";
     if (now.state === "locked") {
-      title.textContent = `${site} is locked`;
+      title.textContent = now.onBreak ? "You're on a break" : `${site} is locked`;
+      note.textContent = now.onBreak ? "All your sites are locked until it ends" : "";
       const big = Object.assign(document.createElement("div"), { className: "clock" });
+      big.classList.toggle("long", now.until - Date.now() >= 3600000);
       stage.append(big);
       leave.textContent = "Do something else";
       return countTo(now.until, (c) => { big.textContent = c; });

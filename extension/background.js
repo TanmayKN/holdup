@@ -19,4 +19,4 @@ chrome.webNavigation.onHistoryStateUpdated.addListener(onNav); // in-page naviga
 
 chrome.alarms.onAlarm.addListener(checkAllTabs); // time is up
 chrome.runtime.onStartup.addListener(checkAllTabs);
-chrome.storage.onChanged.addListener((c) => { if (c.sites) checkAllTabs(); });
+chrome.storage.onChanged.addListener((c) => { if (c.sites || c.brk) checkAllTabs(); });

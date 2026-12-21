@@ -5,6 +5,8 @@ const url = new URLSearchParams(location.search).get("u") || "";
 const root = document.getElementById("root");
 const site = matchSite(url, (await load()).sites);
 
+chrome.storage.onChanged.addListener((c) => { if (c.brk) location.reload(); });
+
 if (site) {
   mountPause(root, {
     site,

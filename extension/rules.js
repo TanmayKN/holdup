@@ -38,17 +38,44 @@ export function matchSite(url, sites) {
   return sites.find((s) => host === s || host.endsWith("." + s)) || null;
 }
 
+// 65000 -> "1:05", 3665000 -> "1:01:05"
+export function clock(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000)), two = (n) => String(n).padStart(2, "0");
+  const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
+}
+
 export async function load() {
   const s = await chrome.storage.local.get({
-    settings: {}, sites: [], usage: { day: "", counts: {} }, sessions: {},
+    settings: {}, sites: [], usage: { day: "", counts: {} }, sessions: {}, brk: null,
   });
   s.settings = { ...DEFAULTS, ...s.settings };
   if (s.usage.day !== today()) s.usage = { day: today(), counts: {} };
   return s;
 }
 
+// A break is { kind, started, until }.
+// kind "block" locks every site on the list, "off" switches HoldUp off.
+export function onBreak(s, now = Date.now()) {
+  return s.brk && now < s.brk.until ? s.brk : null;
+}
+export const canUndo = (b, now = Date.now()) => b.kind === "off" || now < b.started + 60000;
+
+export async function startBreak(kind, minutes) {
+  const started = Date.now(), until = started + minutes * 60000;
+  await chrome.storage.local.set({ brk: { kind, started, until } });
+  await chrome.alarms.create("break", { when: until + 250 });
+}
+// Blocking breaks can only be undone in the first minute
+export async function endBreak() {
+  const b = onBreak(await load());
+  if (b && canUndo(b)) await chrome.storage.local.set({ brk: null });
+}
+
 // open -> ended (1 more minute? how long to lock?) -> locked -> wait, or done for the day
 export function stateOf(site, s, now = Date.now()) {
+  if (onBreak(s, now)) // a break beats everything else
+    return { state: s.brk.kind === "off" ? "open" : "locked", until: s.brk.until, onBreak: true };
   const last = s.sessions[site]; // { until, extraUsed, lock }, lock is set once it is decided
   if (last) {
     if (now < last.until) return { state: "open", until: last.until };
