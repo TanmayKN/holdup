@@ -10,6 +10,7 @@ export const DEFAULTS = {
   lock: 10,            // minutes locked after each use, 0 = off
   maxLock: 60,
   opens: 10,           // opens per day, per site
+  island: false,       // Android only: also block the app's island once you leave it
   phrase: "I am choosing to open this",
 };
 const GRACE = 60000; // how long the "Time's up" choices stay up

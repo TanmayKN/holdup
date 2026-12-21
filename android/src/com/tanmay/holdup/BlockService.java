@@ -26,12 +26,17 @@ public class BlockService extends AccessibilityService {
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private Set<String> homes = new HashSet<String>();
-    private String front = "";    // the app in front
+    private volatile String front = ""; // the app in front
     private String covered;       // the app our screen is covering, or null
     private FrameLayout cover;
     private Page page;
 
     static boolean isOn() { return running != null; }
+
+    static boolean blockIsland(String app) {
+        BlockService s = running;
+        return s != null && Rules.blockIsland(Store.json(s), app, s.front, System.currentTimeMillis());
+    }
 
     /** Something was saved or time passed: look again. Safe from any thread. */
     static void recheck() {
@@ -90,6 +95,7 @@ public class BlockService extends AccessibilityService {
 
     private void check() {
         main.removeCallbacks(tick);
+        IslandService.sweep();
         JSONObject d = Store.json(this);
         if (!Rules.listed(d, front)) { uncover(); return; }
         if (Rules.state(d, front, System.currentTimeMillis()).equals("open")) uncover();

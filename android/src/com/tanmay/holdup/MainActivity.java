@@ -19,6 +19,10 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean isOn() { return BlockService.isOn(); }
         @JavascriptInterface public String apps() { return Apps.list(MainActivity.this); }
         @JavascriptInterface public void openAccessibility() { open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
+        @JavascriptInterface public boolean islandOn() { return IslandService.isOn(); }
+        @JavascriptInterface public void openNotificationAccess() {
+            open(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
+        }
         @JavascriptInterface public void openAppInfo() {
             open(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
         }

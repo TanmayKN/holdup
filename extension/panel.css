@@ -58,3 +58,5 @@
 .panel #search { width: 100%; background: #fff; border: 1px solid #8f8a80; border-radius: 10px; padding: 9px 11px; }
 .panel li label { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; cursor: pointer; }
 .panel li img { width: 36px; height: 36px; }
+.panel .row label small { display: block; font-size: 13px; color: var(--dim); }
+.panel .switch { flex: none; }

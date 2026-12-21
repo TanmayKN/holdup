@@ -8,6 +8,8 @@ body{margin:0;background:#fbfaf7;color:#1f1d1a;font:16px/1.5 system-ui,sans-seri
 #panel .step button{width:44px;height:44px;font-size:20px}#panel .step input{width:40px}
 #panel .seg label{padding:10px 14px}#panel .row{min-height:60px}
 #panel #search{padding:13px 14px}#panel .start,#panel .end{padding:16px}
+#access{position:sticky;bottom:0;background:#ffc845;padding:18px 20px 24px}#access p{margin:4px 0 12px}
+#access button{font:600 16px/1.3 system-ui;width:100%;padding:15px;border:0;border-radius:12px;background:#1f1d1a;color:#fff}
 #setup{max-width:520px;margin:auto;padding:36px 24px}
 #setup h1{font-size:30px;line-height:1.2;letter-spacing:-.02em;margin:0 0 12px}#setup p{margin:0 0 24px}
 #setup h2{font-size:18px;margin:0 0 4px}
@@ -23,4 +25,7 @@ body{margin:0;background:#fbfaf7;color:#1f1d1a;font:16px/1.5 system-ui,sans-seri
   <p class="safe">HoldUp only sees which app is open. It can't read your screen, and it has no internet access, so nothing leaves your phone.</p>
 </div>
 <div id="panel" hidden></div>
+<div id="access" hidden><b>One more permission for the island</b>
+  <p>Turn on notification access for HoldUp. It uses this only to pause apps on your list and hide their pill. Nothing leaves your phone.</p>
+  <button id="allow">Open notification access</button></div>
 <script>/*JS*/</script></body></html>

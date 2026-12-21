@@ -61,6 +61,8 @@ const html = (noun) => `
     ${choice("lockMode", "Choose lock with")}
     ${number("lock", "", 0, 720, 5, "min")}
     ${number("maxLock", "Slider goes up to", 2, 720, 10, "min")}
+    ${noun === "app" ? `<h2>When you leave the app</h2>
+    <div class="row"><label for="island">Block its island too<small>Stops it playing and hides its pill</small></label><input type="checkbox" class="switch" id="island" data-key="island"></div>` : ""}
   </div>`;
 
 export async function mountPanel(root, { tabUrl, apps, tab = "sites", onChange = () => {} } = {}) {

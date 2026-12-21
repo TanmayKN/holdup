@@ -41,6 +41,14 @@ final class Rules {
         return used >= set.optInt("opens", 10) ? "done" : "wait";
     }
 
+    /** Should this app's island (media and other ongoing notifications) be blocked right now? */
+    static boolean blockIsland(JSONObject d, String app, String front, long now) {
+        if (!obj(d, "settings").optBoolean("island") || !listed(d, app)) return false;
+        JSONObject brk = d.optJSONObject("brk");
+        if (brk != null && now < brk.optLong("until") && "off".equals(brk.optString("kind"))) return false;
+        return !app.equals(front) || !state(d, app, now).equals("open");
+    }
+
     private static JSONObject obj(JSONObject d, String key) {
         JSONObject o = d.optJSONObject(key);
         return o != null ? o : new JSONObject();

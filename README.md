@@ -29,6 +29,8 @@ Click the HoldUp icon in the toolbar to add sites and change settings.
 
 It uses Android's accessibility permission to notice which app is open. It can't read the screen, and it has no internet permission. It pauses apps, not websites.
 
+**Block its island too** is an optional switch. It uses notification access to pause an app on your list when you leave it and hide its ongoing notification. Messages, calls and alarms still come through. A floating video window gets paused, but Android won't let HoldUp close it.
+
 `android/src` is the Java part. The screens come straight from `extension/`.
 
 ## Demo
