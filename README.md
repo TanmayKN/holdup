@@ -11,6 +11,8 @@ Puts a pause in front of distracting sites and apps. A Chrome extension and an A
 
 **Breaks:** lock all your sites, or switch HoldUp off, for 15 minutes to 1 day.
 
+The wait screen also shows how long you've spent there today.
+
 Each site also has a daily number of opens, which resets at midnight.
 
 **Wait screens:** pause bars, breathing, fading questions, slow slider, press and hold, type a sentence, quick maths, catch the dots, or a random one.
@@ -27,7 +29,7 @@ Click the HoldUp icon in the toolbar to add sites and change settings.
 
 `android/build.sh` builds `HoldUp.apk` with free tools (the packages are listed at the top of the file). Copy it to the phone, open it to install, then follow the setup screen.
 
-It uses Android's accessibility permission to notice which app is open. It can't read the screen, and it has no internet permission. It pauses apps, not websites.
+It uses Android's accessibility permission to notice which app is open. That permission would let it read the screen, but it only looks at each window's app name and size, so it can tell a full-screen app from a floating video. It has no internet permission. It pauses apps, not websites.
 
 **Block its island too** is an optional switch. It uses notification access to pause an app on your list when you leave it and hide its ongoing notification. Messages, calls and alarms still come through. A floating video window gets paused, but Android won't let HoldUp close it.
 

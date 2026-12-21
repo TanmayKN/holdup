@@ -48,11 +48,18 @@ export function clock(ms) {
 
 export async function load() {
   const s = await chrome.storage.local.get({
-    settings: {}, sites: [], usage: { day: "", counts: {} }, sessions: {}, brk: null,
+    settings: {}, sites: [], usage: { day: "", counts: {} }, sessions: {}, brk: null, spent: { day: "", ms: {} },
   });
   s.settings = { ...DEFAULTS, ...s.settings };
   if (s.usage.day !== today()) s.usage = { day: today(), counts: {} };
+  if (s.spent.day !== today()) s.spent = { day: today(), ms: {} };
   return s;
+}
+
+// 0 -> "Less than 1 min", 125000 -> "2 min", 3900000 -> "1 h 5 min"
+export function timeText(ms) {
+  const m = Math.floor((ms || 0) / 60000), h = Math.floor(m / 60);
+  return !m ? "Less than 1 min" : !h ? `${m} min` : m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
 }
 
 // A break is { kind, started, until }.

@@ -49,6 +49,23 @@ final class Rules {
         return !app.equals(front) || !state(d, app, now).equals("open");
     }
 
+    /**
+     * Which window is the app you're really using? Windows come topmost first. Floating videos and
+     * small popups are skipped, so they never count as opening the app. -1 if there is none.
+     */
+    static int frontWindow(boolean[] isApp, boolean[] floating, double[] shareOfScreen) {
+        for (int i = 0; i < isApp.length; i++) if (isApp[i] && !floating[i] && shareOfScreen[i] >= 0.4) return i;
+        return -1;
+    }
+
+    /** Adds time to today's total for this app and returns the "spent" value to save. */
+    static JSONObject addSpent(JSONObject d, String app, long ms, long now) throws org.json.JSONException {
+        JSONObject spent = obj(d, "spent");
+        JSONObject totals = today(now).equals(spent.optString("day")) ? obj(spent, "ms") : new JSONObject();
+        totals.put(app, totals.optLong(app) + ms);
+        return new JSONObject().put("day", today(now)).put("ms", totals);
+    }
+
     private static JSONObject obj(JSONObject d, String key) {
         JSONObject o = d.optJSONObject(key);
         return o != null ? o : new JSONObject();

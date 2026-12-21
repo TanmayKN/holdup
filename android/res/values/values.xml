@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="service_about">Lets HoldUp notice when you open an app on your list, so it can show the wait screen. It can only tell which app is open. It can\'t read your screen, and it has no internet access.</string>
+    <string name="service_about">Lets HoldUp notice when you open an app on your list, so it can show the wait screen. It only checks the name and size of the windows on your screen, not what\'s in them. It has no internet access.</string>
     <color name="bg">#FBFAF7</color>
     <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>

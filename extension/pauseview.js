@@ -1,5 +1,5 @@
 // Draws the pause page for one site, whatever state it is in.
-import { clock, load, stateOf, openSite, oneMoreMinute, lockNow } from "./rules.js";
+import { clock, timeText, load, stateOf, openSite, oneMoreMinute, lockNow } from "./rules.js";
 import { pickScreen } from "./screens.js";
 
 const HTML = `
@@ -7,7 +7,8 @@ const HTML = `
   <h1></h1>
   <label class="pick" hidden><b></b><input type="range" min="1"></label>
   <div class="actions"><button class="leave solid"></button><button class="go"></button></div>
-  <p class="note"></p>`;
+  <p class="note"></p>
+  <p class="spent"></p>`;
 
 // preview = settings to show the wait screen with, without changing anything
 export async function mountPause(root, { site, name = site, noun = "site", onGo, onLeave, preview }) {
@@ -110,6 +111,13 @@ export async function mountPause(root, { site, name = site, noun = "site", onGo,
       },
     });
   }
-  await draw();
-  return () => { gone = true; stop(); };
+  // Today's time, at the bottom. Refreshed because the last few seconds are saved a moment later
+  const showSpent = async () => {
+    const { spent } = await load();
+    if (!gone) root.querySelector(".spent").textContent = `${timeText(spent.ms[site])} on ${name} today`;
+  };
+  const spentTimer = setInterval(showSpent, 2000);
+
+  await Promise.all([draw(), showSpent()]);
+  return () => { gone = true; stop(); clearInterval(spentTimer); };
 }

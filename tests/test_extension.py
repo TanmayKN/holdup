@@ -202,6 +202,23 @@ async def main():
         await pop.click(".power"); await g.wait_for_url("**/pause.html*", timeout=5000)
         ok("power: one tap turns it back on", await pop.get_attribute(".power", "aria-pressed") == "true")
 
+        # time spent today
+        await sets(screen="bars"); await store(spent={"day": "", "ms": {}}, seg=None)
+        await g.bring_to_front(); await go(); await g.wait_for_timeout(400)
+        ok("spent: starts at zero", await g.inner_text(".spent") == "Less than 1 min on fun.test today")
+        await ready(); await g.click(".go"); await g.wait_for_timeout(4000)
+        await shift(0); await g.wait_for_url("**/pause.html*", timeout=60000); await g.wait_for_timeout(1500)
+        ms = await sw.evaluate("async()=>(await chrome.storage.local.get('spent')).spent.ms['fun.test']||0")
+        ok(f"spent: counts the visit ({ms} ms)", 3500 < ms < 12000)
+        day = await sw.evaluate("(()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`})()")
+        await store(spent={"day": day, "ms": {"fun.test": 65 * 60000}}); await g.wait_for_timeout(2300)
+        ok("spent: hours and minutes", await g.inner_text(".spent") == "1 h 5 min on fun.test today")
+        await store(spent={"day": "2020-1-1", "ms": {"fun.test": 65 * 60000}}); await g.wait_for_timeout(2300)
+        ok("spent: resets each day", (await g.inner_text(".spent")).startswith("Less than"))
+        b = await g.locator(".spent").bounding_box()
+        ok("spent: visible at the bottom without scrolling", b["y"] + b["height"] <= g.viewport_size["height"])
+        await g.set_viewport_size({"width": 1280, "height": 620}); await g.screenshot(path=SHOTS / "spent-short.png")
+
         # settings page
         await sets()
         o = await c.new_page()

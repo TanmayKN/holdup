@@ -39,3 +39,6 @@ body:has(> .pause) { margin: 0; }
 .pause .dots button { position: absolute; width: 48px; height: 48px; padding: 0; border-radius: 50%; background: var(--sun); }
 .pause .clock { font-size: clamp(80px, 20vw, 116px); font-weight: 600; line-height: 1; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
 .pause .clock.long { font-size: clamp(60px, 15vw, 92px); }
+.pause #root, .pause .view { padding-bottom: 72px; }
+.pause { position: relative; box-sizing: border-box; }
+.pause .spent { position: absolute; left: 24px; right: 24px; bottom: max(28px, env(safe-area-inset-bottom)); margin: 0; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
