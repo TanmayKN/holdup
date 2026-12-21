@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>HoldUp demo</title>
+<meta name="claude:search" content="A clickable demo of HoldUp, a browser extension that puts a pause screen in front of distracting sites. A pretend browser opens a made-up video site behind a wait screen, and a settings panel changes the wait screen, time, extra minute and lock. Marigold yellow and dark brown. Similar to ScreenZen or One Sec.">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="extension/pause.css"><link rel="stylesheet" href="extension/settings.css">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff9ea;color:#211a12;font:16px/1.5 system-ui,sans-serif;overflow-x:clip}
+.top{background:#211a12;color:#fff9ea;padding:18px 24px}
+.top h1{font-size:32px;line-height:1.1;margin:0 0 4px}.top p{margin:0}
+.wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);max-width:1320px;margin:auto}
+.demo{padding:24px;position:sticky;top:0;align-self:start}
+.win{border:3px solid #211a12;border-radius:10px;overflow:hidden;background:#fff}
+.bar{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:3px solid #211a12;background:#efe3c2}
+.bar span{flex:1;background:#fff;border-radius:6px;padding:4px 10px;font-size:14px}
+.bar b{font-variant-numeric:tabular-nums;font-size:14px}
+#screen{height:600px;overflow:auto}
+#screen .pause{min-height:100%}
+.feed{padding:18px;background:#fff}.feed h2{margin:0 0 12px;font-size:24px}
+.feed div{height:130px;border-radius:8px;margin-bottom:6px}.feed p{margin:0 0 16px;font-weight:600}
+.blank{height:100%;display:grid;place-content:center;justify-items:center;gap:14px;padding:20px;text-align:center}
+.blank h2{margin:0}
+.btn{font:600 15px/1.3 system-ui,sans-serif;color:inherit;background:#fff9ea;border:2px solid #211a12;border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
+.btn:disabled{opacity:.45;cursor:default}.btn:focus-visible{outline:3px solid #0b3fa8;outline-offset:2px}
+.skip{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.side{padding:24px}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.demo{position:static;padding:14px}.side{padding:14px}}
+</style></head><body>
+<header class="top"><h1>HoldUp demo</h1><p>Get past the wait screen, then change a setting and try again.</p></header>
+<div class="wrap">
+  <section class="demo" aria-label="Pretend browser">
+    <div class="win"><div class="bar"><span id="addr"></span><b id="left"></b></div><div id="screen"></div></div>
+    <div class="skip">
+      <button class="btn" id="skipTime">Skip to time's up</button>
+      <button class="btn" id="skipLock">Skip the lock</button>
+      <button class="btn" id="reset">Start over</button>
+    </div>
+  </section>
+  <section class="side settings" id="form" aria-label="Settings"></section>
+</div>
+<script>
+// Stand-in for the bits of Chrome that the extension uses, kept in memory
+{
+  const data = { sites: ["scrolltown.com"] };
+  window.chrome = { ...window.chrome,
+    storage: { local: {
+      get: async (defaults) => structuredClone({ ...defaults, ...data }),
+      set: async (v) => { Object.assign(data, structuredClone(v)); },
+    } },
+    alarms: { create: async () => {} },
+  };
+}
+</script>
+<script type="module">
+import { load, stateOf } from "./extension/rules.js";
+import { mountPause } from "./extension/pauseview.js";
+import { mountSettings } from "./extension/settingsview.js";
+
+const SITE = "scrolltown.com", $ = (id) => document.getElementById(id), screen = $("screen");
+const VIDEOS = [["Cat falls off sofa, part 47", "#7fb7c9"], ["I ate only beige food for a day", "#e08e79"], ["Ranking every spoon I own", "#a9b665"], ["You won't believe this door", "#c79bd0"]];
+let stop = () => {}, view = "";
+
+async function visit() {
+  stop(); view = "pause"; $("addr").textContent = SITE;
+  screen.innerHTML = '<div class="pause"><div class="view"></div></div>';
+  stop = await mountPause(screen.querySelector(".view"), { site: SITE, onGo: feed, onLeave: blank });
+}
+function feed() {
+  stop(); stop = () => {}; view = "site"; $("addr").textContent = SITE;
+  screen.innerHTML = `<div class="feed"><h2>Scrolltown (a made-up site)</h2>${VIDEOS.map(([t, c]) => `<div style="background:${c}"></div><p>${t}</p>`).join("")}</div>`;
+}
+function blank() {
+  stop(); stop = () => {}; view = "blank"; $("addr").textContent = "New tab";
+  screen.innerHTML = `<div class="blank"><h2>Good call.</h2><button class="btn">Go to ${SITE} anyway</button></div>`;
+  screen.querySelector("button").onclick = visit;
+}
+async function moveSession(change) {
+  const s = await load();
+  if (!s.sessions[SITE]) return;
+  change(s.sessions[SITE], s);
+  await chrome.storage.local.set({ sessions: s.sessions });
+  visit();
+}
+$("skipTime").onclick = () => moveSession((x) => { x.until = Date.now(); });
+$("skipLock").onclick = () => moveSession((x, s) => { x.until = Date.now() - s.settings.lock * 60000 - 60001; });
+$("reset").onclick = async () => { await chrome.storage.local.set({ sessions: {}, usage: { day: "", counts: {} } }); visit(); };
+
+setInterval(async () => {
+  const s = await load(), now = stateOf(SITE, s);
+  $("skipTime").disabled = now.state !== "open";
+  $("skipLock").disabled = now.state !== "locked";
+  const sec = now.state === "open" ? Math.ceil((now.until - Date.now()) / 1000) : 0;
+  $("left").textContent = sec && view === "site" ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")} left` : "";
+  if (view === "site" && now.state !== "open") visit(); // what background.js does
+}, 250);
+
+await mountSettings($("form"), () => { if (view === "pause") visit(); });
+visit();
+</script>
+</body></html>

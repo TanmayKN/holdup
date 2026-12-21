@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "HoldUp",
+  "version": "2.0",
+  "description": "A pause before distracting sites. Pick your wait screen, your time and your lock.",
+  "minimum_chrome_version": "110",
+  "permissions": ["storage", "tabs", "webNavigation", "alarms"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "HoldUp" },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" }
+}

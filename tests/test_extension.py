@@ -1,0 +1,156 @@
+"""Runs the extension in a real Chromium against made-up local sites."""
+import asyncio, http.server, tempfile, threading
+from pathlib import Path
+from playwright.async_api import async_playwright
+
+EXT = str(Path(__file__).resolve().parent.parent / "extension")
+SHOTS = Path(tempfile.gettempdir())
+
+
+class Site(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("content-type", "text/html")
+        self.end_headers()
+        self.wfile.write(b"<h1>REAL SITE</h1>")
+
+    def log_message(self, *a):
+        pass
+
+
+def ok(name, passed):
+    print("PASS" if passed else "FAIL", name)
+    assert passed, name
+
+
+async def main():
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Site)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    url = f"http://m.fun.test:{srv.server_port}/a?b=1&c=2"
+    async with async_playwright() as p:
+        c = await p.chromium.launch_persistent_context(
+            tempfile.mkdtemp(), channel="chromium", headless=True, viewport={"width": 1280, "height": 900},
+            args=[f"--disable-extensions-except={EXT}", f"--load-extension={EXT}",
+                  "--no-proxy-server", "--host-resolver-rules=MAP *.test 127.0.0.1"])
+        sw = c.service_workers[0] if c.service_workers else await c.wait_for_event("serviceworker")
+        base = sw.url.rsplit("/", 1)[0]
+        errors = []
+        c.on("weberror", lambda e: errors.append(str(e.error)))
+
+        async def store(**v):
+            await sw.evaluate("v => chrome.storage.local.set(v)", v)
+
+        async def sets(**v):
+            await store(settings={"wait": 3, "lock": 10, **v}, sessions={}, usage={"day": "", "counts": {}})
+
+        async def shift(ms, extra=False):  # pretend the last use ended `ms` ago
+            await sw.evaluate("""async ([ms, extraUsed]) => {
+              await chrome.storage.local.set({sessions: {"fun.test": {until: Date.now() - ms, extraUsed}}});
+              await chrome.alarms.create("end:fun.test", {when: Date.now() + 50}); }""", [ms, extra])
+
+        pop = await c.new_page()
+        await pop.goto(base + "/popup.html")
+        await pop.fill("#site", "https://www.Fun.test/feed")
+        await pop.click("#add button")
+        await pop.wait_for_selector("#list li")
+        g = await c.new_page()
+
+        async def go():
+            try:
+                await g.goto(url)
+            except Exception:
+                pass  # the extension redirects mid-load
+            await g.wait_for_timeout(500)
+
+        ready = lambda: g.wait_for_selector(".go:enabled", timeout=15000)
+        title = lambda: g.inner_text("h1")
+
+        # every wait screen
+        for name in ["bars", "breathe", "fade", "slide", "hold", "type", "maths", "dots"]:
+            await sets(screen=name, phrase="I choose this")
+            await go()
+            ok(f"{name}: starts locked", await g.is_disabled(".go"))
+            await g.wait_for_timeout(300)
+            await g.screenshot(path=SHOTS / f"screen-{name}.png")
+            if name == "slide":
+                b = await g.locator(".slide input").bounding_box()
+                y = b["y"] + b["height"] / 2
+                await g.mouse.move(b["x"] + 17, y); await g.mouse.down()
+                await g.mouse.move(b["x"] + b["width"] - 2, y)
+                await g.wait_for_timeout(700)
+                ok("slide: can't be rushed", await g.is_disabled(".go"))
+                await g.mouse.up(); await g.wait_for_timeout(700)
+                ok("slide: slips back", float(await g.input_value(".slide input")) < 50)
+                await g.mouse.move(b["x"] + 17, y); await g.mouse.down()
+                await g.mouse.move(b["x"] + b["width"] - 2, y)
+                await ready(); await g.mouse.up()
+            elif name == "hold":
+                await g.hover(".hold"); await g.mouse.down(); await ready(); await g.mouse.up()
+            elif name == "type":
+                await g.fill(".task input", "i choose THIS")
+            elif name == "maths":
+                for _ in range(3):
+                    q = await g.inner_text(".task strong")
+                    await g.fill(".task input", str(eval(q.replace("×", "*"))))
+            elif name == "dots":
+                for _ in range(3):
+                    await g.click(".dots button")
+            await ready()
+            ok(f"{name}: unlocks", True)
+
+        # fixed time, extra minute, lock
+        await sets(screen="bars", minutes=5)
+        await go(); await ready()
+        ok("fixed: button shows the set time", await g.inner_text(".go") == "Open for 5 min")
+        await g.click(".go"); await g.wait_for_timeout(500)
+        ok("opens the same page", g.url == url)
+        await shift(0)
+        await g.wait_for_url("**/pause.html*", timeout=60000)
+        await g.wait_for_timeout(300)
+        ok("time's up is shown", await title() == "Time's up.")
+        await g.screenshot(path=SHOTS / "ended.png")
+        await g.click(".go"); await g.wait_for_timeout(500)
+        ok("1 more minute works", g.url == url)
+        await shift(0, True)
+        await g.wait_for_url("**/pause.html*", timeout=60000)
+        await g.wait_for_timeout(300)
+        ok("then it locks, no second extra", await title() == "Locked." and not await g.is_visible(".go"))
+        await g.screenshot(path=SHOTS / "locked.png")
+        await go()
+        ok("still locked on reload", await title() == "Locked.")
+        await shift(10 * 60000 + 1, True); await go()
+        ok("lock ends", await title() == "Hold up.")
+        await shift(0); await go(); await g.click(".leave"); await g.wait_for_timeout(300)
+        ok("I'm done locks straight away", await title() == "Locked.")
+
+        # lock off, slider, daily limit
+        await sets(screen="bars", lock=0, extra=False)
+        await shift(0); await go()
+        ok("lock 0 goes back to waiting", await title() == "Hold up.")
+        await sets(screen="bars", mode="slider", maxMinutes=30, opens=1)
+        await go(); await ready()
+        await g.fill(".pick input", "12")
+        ok("slider picks the time", await g.inner_text(".go") == "Open for 12 min")
+        await g.screenshot(path=SHOTS / "pick.png")
+        await g.click(".go"); await g.wait_for_timeout(500)
+        left = await sw.evaluate("async()=>(await chrome.storage.local.get('sessions')).sessions['fun.test'].until-Date.now()")
+        ok("slider time is used", 11.8 * 60000 < left <= 12 * 60000)
+        await store(sessions={}); await go()
+        ok("daily limit", await title() == "Done for today.")
+
+        # settings page
+        await sets()
+        o = await c.new_page()
+        await o.goto(base + "/options.html")
+        await o.click(".card:has([value=breathe])"); await o.wait_for_selector(".breathe")
+        await o.fill("[data-key=wait]", "45"); await o.press("[data-key=wait]", "Tab"); await o.wait_for_timeout(300)
+        await o.click(".card:has([value=slider])"); await o.wait_for_timeout(300)
+        s = (await sw.evaluate("chrome.storage.local.get('settings')"))["settings"]
+        ok("settings save", (s["screen"], s["wait"], s["mode"]) == ("breathe", 45, "slider"))
+        await o.wait_for_timeout(1500)
+        await o.screenshot(path=SHOTS / "options.png")
+        ok(f"no page errors {errors}", not errors)
+        await c.close()
+
+
+asyncio.run(main())

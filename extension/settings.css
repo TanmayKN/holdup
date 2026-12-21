@@ -1,0 +1,21 @@
+.settings { --ink: #211a12; --paper: #fff9ea; --line: #d6c79f; --sun: #f2b632; color: var(--ink); font: 16px/1.45 system-ui, sans-serif; }
+.settings * { box-sizing: border-box; }
+.settings [hidden] { display: none !important; }
+.settings fieldset { border: 0; margin: 0 0 30px; padding: 0; min-width: 0; }
+.settings legend { font-size: 20px; font-weight: 700; padding: 0; margin-bottom: 10px; }
+.settings .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.settings .cards.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 560px) { .settings .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.settings .card { border: 2px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; }
+.settings .card input { position: absolute; opacity: 0; }
+.settings .card b { display: block; }
+.settings .card small { display: block; font-size: 13px; line-height: 1.3; }
+.settings .card:has(:checked) { background: var(--sun); border-color: var(--ink); }
+.settings .card:has(:focus-visible), .settings input:focus-visible { outline: 3px solid #0b3fa8; outline-offset: 2px; }
+.settings .row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; min-height: 48px; border-bottom: 1px solid var(--line); }
+.settings .row span { width: 138px; }
+.settings .row input { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--ink); border-radius: 8px; padding: 8px 10px; }
+.settings .row input[type=number] { width: 80px; }
+.settings .row input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--ink); }
+.settings .row input[data-key=phrase] { flex: 1 1 220px; max-width: 340px; }
+.settings .hint { font-size: 14px; margin: 8px 0 0; }

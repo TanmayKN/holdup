@@ -1,0 +1,47 @@
+# HoldUp
+
+A Chrome extension that puts a pause in front of distracting sites.
+
+## What it does
+
+1. You open a site on your list and get a wait screen.
+2. After the wait you get in, for a fixed time or a time you pick on a slider.
+3. When time is up you can take 1 more minute, once.
+4. Then the site locks for as long as you set.
+
+Each site also has a daily number of opens, which resets at midnight.
+
+**Wait screens:** pause bars, breathing, fading questions, slow slider, press and hold, type a sentence, quick maths, catch the dots, or a random one.
+
+## Install
+
+1. Download this repo (Code > Download ZIP) and unzip it.
+2. Open `chrome://extensions` and turn on Developer mode.
+3. Click **Load unpacked** and pick the `extension` folder.
+
+## Demo
+
+The demo runs the real extension code with a pretend browser:
+
+    python3 -m http.server
+
+Then open http://localhost:8000.
+
+## Code
+
+| File | Job |
+| --- | --- |
+| `extension/rules.js` | Works out if a site is open, ended, locked or waiting |
+| `extension/background.js` | Watches tabs and shows the pause page |
+| `extension/screens.js` | The wait screens. Copy one to make your own |
+| `extension/pauseview.js` | Draws the pause page |
+| `extension/settingsview.js` | Draws the settings form |
+
+## Privacy
+
+Your list, settings and daily counts stay in your browser. Nothing is sent anywhere.
+
+## Tests
+
+    pip install playwright && playwright install chromium
+    python3 tests/test_extension.py
