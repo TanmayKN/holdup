@@ -192,6 +192,16 @@ async def main():
         await pop.click(".end"); await g.wait_for_url("**/pause.html*", timeout=5000)
         ok("HoldUp off: can turn back on", True)
 
+        # power button
+        await pop.click("[data-tab=sites]"); await pop.click(".power")
+        ok("power: asks for how long", await pop.is_visible(".start") and await pop.is_checked("[value=off]"))
+        await pop.screenshot(path=SHOTS / "power.png")
+        await pop.click(".start"); await g.wait_for_url(url, timeout=5000)
+        ok("power: off", await pop.get_attribute(".power", "aria-pressed") == "false")
+        await pop.screenshot(path=SHOTS / "power-off.png")
+        await pop.click(".power"); await g.wait_for_url("**/pause.html*", timeout=5000)
+        ok("power: one tap turns it back on", await pop.get_attribute(".power", "aria-pressed") == "true")
+
         # settings page
         await sets()
         o = await c.new_page()

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "HoldUp",
-  "version": "2.2",
+  "version": "2.3",
   "description": "A pause before distracting sites. Pick your wait screen, your time and your lock.",
   "minimum_chrome_version": "110",
   "permissions": ["storage", "tabs", "webNavigation", "alarms"],

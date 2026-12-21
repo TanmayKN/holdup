@@ -5,8 +5,12 @@
 .panel button.solid { background: var(--ink); color: #fff; }
 .panel :focus-visible, .panel label:has(:focus-visible) { outline: 2px solid #2f6fed; outline-offset: 2px; }
 .panel nav, .panel .seg { display: flex; background: var(--soft); border-radius: 10px; padding: 3px; }
-.panel nav { margin-bottom: 14px; }
-.panel nav button { flex: 1; padding: 8px; background: none; color: var(--dim); }
+.panel header { display: flex; gap: 10px; margin-bottom: 14px; }
+.panel nav { flex: 1; }
+.panel .power { width: 42px; padding: 0; display: grid; place-items: center; background: var(--soft); color: var(--dim); }
+.panel .power[aria-pressed=true] { background: var(--sun); color: var(--ink); }
+.panel .power svg { width: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; pointer-events: none; }
+.panel nav button { flex: 1; padding: 8px 4px; background: none; color: var(--dim); }
 .panel nav [aria-pressed=true], .panel .seg :checked, .panel .seg label:has(:checked) { background: #fff; color: var(--ink); border-radius: 8px; }
 .panel .seg label { padding: 6px 12px; font-weight: 600; color: var(--dim); cursor: pointer; }
 .panel [type=radio] { position: absolute; opacity: 0; pointer-events: none; }

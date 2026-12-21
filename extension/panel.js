@@ -20,7 +20,8 @@ const long = (m) => m < 60 ? `${m} min` : m === 1440 ? "1 day" : m === 60 ? "1 h
 const at = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 const HTML = `
-  <nav><button data-tab="sites">Sites</button><button data-tab="break">Break</button><button data-tab="settings">Settings</button></nav>
+  <header><button class="power"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.5 6.8a8 8 0 1 0 11 0"/></svg></button>
+  <nav><button data-tab="sites">Sites</button><button data-tab="break">Break</button><button data-tab="settings">Settings</button></nav></header>
   <div data-page="sites">
     <button id="addThis" class="solid" hidden></button>
     <form id="add"><input id="site" aria-label="Site to pause" placeholder="Add a site, like youtube.com" autocomplete="off" spellcheck="false"><button>Add</button></form>
@@ -74,6 +75,10 @@ export async function mountPanel(root, { tabUrl, tab = "sites", onChange = () =>
   function drawBreak(b) {
     $(".idle").hidden = !!b; $(".busy").hidden = !b;
     root.querySelectorAll("#list button").forEach((x) => (x.disabled = b?.kind === "block")); // no dodging it
+    const off = b?.kind === "off";
+    $(".power").setAttribute("aria-pressed", !off);
+    $(".power").title = off ? "Turn HoldUp back on" : "Turn HoldUp off for a while";
+    $(".power").setAttribute("aria-label", $(".power").title);
     clearInterval(timer);
     if (!b) return drawIdle();
     const tick = () => {
@@ -88,6 +93,13 @@ export async function mountPanel(root, { tabUrl, tab = "sites", onChange = () =>
   }
   range.oninput = drawIdle;
   $(".start").onclick = async () => { await startBreak(kind(), STOPS[range.value]); await draw(); onChange(settings); };
+  // Off: switch straight back on. On: go to the slider and ask for how long
+  $(".power").onclick = async () => {
+    if (onBreak(await load())?.kind === "off") return $(".end").click();
+    open("break");
+    $("[name=kind][value=off]").checked = true;
+    drawIdle();
+  };
   $(".end").onclick = async () => { await endBreak(); await draw(); onChange(settings); };
 
   function open(name) {
