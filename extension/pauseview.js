@@ -10,7 +10,7 @@ const HTML = `
   <p class="note"></p>`;
 
 // preview = settings to show the wait screen with, without changing anything
-export async function mountPause(root, { site, onGo, onLeave, preview }) {
+export async function mountPause(root, { site, name = site, noun = "site", onGo, onLeave, preview }) {
   let stop = () => {}, gone = false;
   root.innerHTML = HTML;
   const [stage, title, note, pick, go, leave] =
@@ -74,8 +74,8 @@ export async function mountPause(root, { site, onGo, onLeave, preview }) {
     }
     go.hidden = now.state !== "wait";
     if (now.state === "locked") {
-      title.textContent = now.onBreak ? "You're on a break" : `${site} is locked`;
-      note.textContent = now.onBreak ? "All your sites are locked until it ends" : "";
+      title.textContent = now.onBreak ? "You're on a break" : `${name} is locked`;
+      note.textContent = now.onBreak ? `All your ${noun}s are locked until it ends` : "";
       const big = Object.assign(document.createElement("div"), { className: "clock" });
       big.classList.toggle("long", now.until - Date.now() >= 3600000);
       stage.append(big);
@@ -84,13 +84,13 @@ export async function mountPause(root, { site, onGo, onLeave, preview }) {
     }
     if (now.state === "done") {
       stage.hidden = true;
-      title.textContent = `That's all for ${site} today`;
+      title.textContent = `That's all for ${name} today`;
       note.textContent = "Your opens reset at midnight";
       leave.textContent = "Do something else";
       return;
     }
 
-    title.textContent = `Do you need ${site} right now?`;
+    title.textContent = `Do you need ${name} right now?`;
     note.textContent = `Open ${now.used + 1} of ${set.opens} today`;
     go.disabled = true;
     let minutes = set.minutes;

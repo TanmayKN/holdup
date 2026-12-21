@@ -1,0 +1,48 @@
+package com.tanmay.holdup;
+
+import java.util.Calendar;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Same rules as extension/rules.js. test/ checks that the two always agree. */
+final class Rules {
+    static final long GRACE = 60000;
+
+    static String today(long now) {
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(now);
+        return c.get(Calendar.YEAR) + "-" + (c.get(Calendar.MONTH) + 1) + "-" + c.get(Calendar.DAY_OF_MONTH);
+    }
+
+    static boolean listed(JSONObject d, String app) {
+        JSONArray a = d.optJSONArray("sites");
+        for (int i = 0; a != null && i < a.length(); i++) if (app.equals(a.optString(i))) return true;
+        return false;
+    }
+
+    /** open, ended, locked, done or wait */
+    static String state(JSONObject d, String app, long now) {
+        JSONObject brk = d.optJSONObject("brk");
+        if (brk != null && now < brk.optLong("until")) return "off".equals(brk.optString("kind")) ? "open" : "locked";
+
+        JSONObject set = obj(d, "settings"), last = obj(d, "sessions").optJSONObject(app);
+        if (last != null) {
+            long until = last.optLong("until");
+            if (now < until) return "open";
+            boolean decided = last.has("lock") && !last.isNull("lock");
+            boolean canExtra = set.optBoolean("extra", true) && !last.optBoolean("extraUsed");
+            boolean canPick = "slider".equals(set.optString("lockMode", "fixed"));
+            if (!decided && (canExtra || canPick) && now < until + GRACE) return "ended";
+            long lock = decided ? last.optLong("lock") : set.optLong("lock", 10);
+            if (now < until + lock * 60000) return "locked";
+        }
+        JSONObject usage = obj(d, "usage");
+        int used = today(now).equals(usage.optString("day")) ? obj(usage, "counts").optInt(app) : 0;
+        return used >= set.optInt("opens", 10) ? "done" : "wait";
+    }
+
+    private static JSONObject obj(JSONObject d, String key) {
+        JSONObject o = d.optJSONObject(key);
+        return o != null ? o : new JSONObject();
+    }
+}

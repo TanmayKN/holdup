@@ -1,3 +1,8 @@
 __pycache__/
 .DS_Store
 *.zip
+android/build/
+android/*.keystore
+*.apk
+*.idsig
+*.bundle

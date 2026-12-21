@@ -55,3 +55,6 @@
 .panel input[type=range]::-moz-range-track { height: 10px; border-radius: 5px; background: var(--soft); }
 .panel input[type=range]::-moz-range-progress { height: 10px; border-radius: 5px; background: var(--sun); }
 .panel input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--ink); }
+.panel #search { width: 100%; background: #fff; border: 1px solid #8f8a80; border-radius: 10px; padding: 9px 11px; }
+.panel li label { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; cursor: pointer; }
+.panel li img { width: 36px; height: 36px; }

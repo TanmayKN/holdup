@@ -1,5 +1,6 @@
 // The panel behind the toolbar icon: your sites and all the settings.
 // Every change is saved straight away.
+// The Android app uses it too, with apps = [{ id, name, icon }].
 import { load, cleanSite, matchSite, clock, onBreak, canUndo, startBreak, endBreak } from "./rules.js";
 import { SCREENS } from "./screens.js";
 
@@ -19,19 +20,26 @@ const STOPS = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720, 1440];
 const long = (m) => m < 60 ? `${m} min` : m === 1440 ? "1 day" : m === 60 ? "1 hour" : `${m / 60} hours`;
 const at = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
-const HTML = `
-  <header><button class="power"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.5 6.8a8 8 0 1 0 11 0"/></svg></button>
-  <nav><button data-tab="sites">Sites</button><button data-tab="break">Break</button><button data-tab="settings">Settings</button></nav></header>
-  <div data-page="sites">
+// The first tab: a list of sites you type, or a list of installed apps
+const SITES = `
     <button id="addThis" class="solid" hidden></button>
     <form id="add"><input id="site" aria-label="Site to pause" placeholder="Add a site, like youtube.com" autocomplete="off" spellcheck="false"><button>Add</button></form>
     <p id="error" role="alert"></p>
-    <ul id="list"></ul><p class="empty">No sites yet.</p>
+    <ul id="list"></ul><p class="empty">No sites yet.</p>`;
+const APPS = `
+    <input id="search" type="search" aria-label="Search apps" placeholder="Search apps" autocomplete="off">
+    <ul id="list"></ul><p class="empty">No apps found.</p>`;
+
+const html = (noun) => `
+  <header><button class="power"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.5 6.8a8 8 0 1 0 11 0"/></svg></button>
+  <nav><button data-tab="sites">${noun === "app" ? "Apps" : "Sites"}</button><button data-tab="break">Break</button><button data-tab="settings">Settings</button></nav></header>
+  <div data-page="sites">
+    ${noun === "app" ? APPS : SITES}
   </div>
   <div data-page="break" class="break">
     <div class="idle">
       <div class="seg" role="radiogroup" aria-label="Kind of break">
-        <label><input type="radio" name="kind" value="block" checked>Lock all my sites</label>
+        <label><input type="radio" name="kind" value="block" checked>Lock all my ${noun}s</label>
         <label><input type="radio" name="kind" value="off">Turn HoldUp off</label></div>
       <label><b class="big"></b><input type="range" min="0" max="${STOPS.length - 1}" value="3"></label>
       <button class="solid start">Start break</button><p class="hint"></p>
@@ -43,7 +51,7 @@ const HTML = `
     <div class="chips">${Object.entries(SCREENS).map(([id, s]) => chip(id, s.name)).join("")}${chip("random", "Surprise me")}</div>
     ${number("wait", "Wait", 3, 300, 5, "sec")}
     <div class="row" data-row="phrase"><label for="phrase">Sentence</label><input id="phrase" data-key="phrase" maxlength="120"></div>
-    <h2>Time on the site</h2>
+    <h2>Time on the ${noun}</h2>
     ${choice("mode", "Choose time with")}
     ${number("minutes", "", 1, 180, 1, "min")}
     ${number("maxMinutes", "Slider goes up to", 2, 180, 5, "min")}
@@ -55,9 +63,10 @@ const HTML = `
     ${number("maxLock", "Slider goes up to", 2, 720, 10, "min")}
   </div>`;
 
-export async function mountPanel(root, { tabUrl, tab = "sites", onChange = () => {} } = {}) {
+export async function mountPanel(root, { tabUrl, apps, tab = "sites", onChange = () => {} } = {}) {
+  const noun = apps ? "app" : "site";
   root.classList.add("panel");
-  root.innerHTML = HTML;
+  root.innerHTML = html(noun);
   const $ = (q) => root.querySelector(q);
   let settings, timer;
   const range = $(".break [type=range]");
@@ -70,11 +79,11 @@ export async function mountPanel(root, { tabUrl, tab = "sites", onChange = () =>
     range.setAttribute("aria-valuetext", long(m));
     $(".hint").textContent = kind() === "block"
       ? "No opens at all until it ends. You can undo it in the first minute."
-      : "Your sites open normally. You can switch HoldUp back on any time.";
+      : `Your ${noun}s open normally. You can switch HoldUp back on any time.`;
   }
   function drawBreak(b) {
     $(".idle").hidden = !!b; $(".busy").hidden = !b;
-    root.querySelectorAll("#list button").forEach((x) => (x.disabled = b?.kind === "block")); // no dodging it
+    root.querySelectorAll("#list button, #list input").forEach((x) => (x.disabled = b?.kind === "block")); // no dodging it
     const off = b?.kind === "off";
     $(".power").setAttribute("aria-pressed", !off);
     $(".power").title = off ? "Turn HoldUp back on" : "Turn HoldUp off for a while";
@@ -87,7 +96,7 @@ export async function mountPanel(root, { tabUrl, tab = "sites", onChange = () =>
       $(".busy .big").textContent = clock(b.until - Date.now());
       $(".end").hidden = !canUndo(b);
     };
-    $(".what").textContent = `${b.kind === "block" ? "All your sites are locked" : "HoldUp is off"} until ${at(b.until)}`;
+    $(".what").textContent = `${b.kind === "block" ? `All your ${noun}s are locked` : "HoldUp is off"} until ${at(b.until)}`;
     $(".end").textContent = b.kind === "block" ? "Undo" : "Turn HoldUp back on";
     timer = setInterval(tick, 250); tick();
   }
@@ -110,6 +119,35 @@ export async function mountPanel(root, { tabUrl, tab = "sites", onChange = () =>
   async function draw() {
     const s = await load();
     settings = s.settings;
+    if (apps) drawApps(s); else drawSites(s);
+    drawSettings(s);
+  }
+
+  // Apps you already picked come first, in the order from when the panel opened
+  let order;
+  function drawApps(s) {
+    order ??= [...apps].sort((a, b) => s.sites.includes(b.id) - s.sites.includes(a.id) || a.name.localeCompare(b.name));
+    const find = $("#search").value.trim().toLowerCase();
+    const shown = order.filter((a) => a.name.toLowerCase().includes(find));
+    $(".empty").hidden = shown.length > 0;
+    $("#list").replaceChildren(...shown.map((a) => {
+      const li = document.createElement("li"), row = document.createElement("label");
+      const img = document.createElement("img"), name = document.createElement("span");
+      const used = document.createElement("small"), box = document.createElement("input");
+      img.src = a.icon; img.alt = ""; img.loading = "lazy"; name.textContent = a.name;
+      box.type = "checkbox"; box.className = "switch"; box.checked = s.sites.includes(a.id);
+      if (box.checked) used.textContent = `${s.usage.counts[a.id] || 0} of ${s.settings.opens}`;
+      box.onchange = async () => {
+        const { sites } = await load();
+        await chrome.storage.local.set({ sites: box.checked ? [...sites, a.id] : sites.filter((v) => v !== a.id) });
+        await draw(); onChange(settings);
+      };
+      row.append(img, name, used, box); li.append(row);
+      return li;
+    }));
+  }
+
+  function drawSites(s) {
     const here = /^https?:/.test(tabUrl || "") ? cleanSite(tabUrl) : null;
     $("#addThis").hidden = !here || !!matchSite(tabUrl, s.sites);
     $("#addThis").textContent = `Pause ${here}`;
@@ -129,7 +167,9 @@ export async function mountPanel(root, { tabUrl, tab = "sites", onChange = () =>
       li.append(name, used, x);
       return li;
     }));
+  }
 
+  function drawSettings(s) {
     root.querySelectorAll("[data-key]").forEach((i) => {
       if (i.type === "checkbox") i.checked = settings[i.dataset.key];
       else i.value = settings[i.dataset.key];
@@ -174,7 +214,8 @@ export async function mountPanel(root, { tabUrl, tab = "sites", onChange = () =>
     await chrome.storage.local.set({ settings: s });
     await draw(); onChange(settings);
   };
-  $("#add").onsubmit = (e) => { e.preventDefault(); add($("#site").value); };
+  if (apps) $("#search").oninput = draw;
+  else $("#add").onsubmit = (e) => { e.preventDefault(); add($("#site").value); };
 
   open(tab);
   await draw();

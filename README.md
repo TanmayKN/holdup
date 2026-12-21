@@ -1,6 +1,6 @@
 # HoldUp
 
-A Chrome extension that puts a pause in front of distracting sites.
+Puts a pause in front of distracting sites and apps. A Chrome extension and an Android app that share the same code.
 
 ## What it does
 
@@ -22,6 +22,14 @@ Each site also has a daily number of opens, which resets at midnight.
 3. Click **Load unpacked** and pick the `extension` folder.
 
 Click the HoldUp icon in the toolbar to add sites and change settings.
+
+## Android app
+
+`android/build.sh` builds `HoldUp.apk` with free tools (the packages are listed at the top of the file). Copy it to the phone, open it to install, then follow the setup screen.
+
+It uses Android's accessibility permission to notice which app is open. It can't read the screen, and it has no internet permission. It pauses apps, not websites.
+
+`android/src` is the Java part. The screens come straight from `extension/`.
 
 ## Demo
 
