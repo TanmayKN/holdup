@@ -1,21 +1,21 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>/*CSS*/
 [hidden]{display:none!important}
-body{margin:0;background:#fbfaf7;color:#1f1d1a;font:16px/1.5 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-#panel{font-size:16px;padding:16px 20px 32px;max-width:560px;margin:auto}
-#panel header{position:sticky;top:0;background:#fbfaf7;padding:8px 0;z-index:1}
+body{margin:0;background:#f7f8fc;color:#1d2340;font:16px/1.5 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+#panel{font-size:16px;box-sizing:border-box;min-height:100vh;padding:16px max(20px,(100vw - 520px)/2) 32px}
+#panel header{position:sticky;top:0;background:var(--bg);padding:8px 0;z-index:1}
 #panel h2{font-size:16px}#panel .chips label{font-size:15px;min-height:52px}
 #panel button,#panel input{font-size:16px}#panel .power{width:48px}#panel nav button{min-height:44px}
 #panel .step button{width:44px;height:44px;font-size:20px}#panel .step input{width:40px}
 #panel .seg label{padding:10px 14px}#panel .row{min-height:60px}
 #panel .ask .go{padding:14px 18px}#panel #search{padding:13px 14px}#panel .start,#panel .end{padding:16px}
-#access{position:sticky;bottom:0;background:#ffc845;padding:18px 20px 24px}#access p{margin:4px 0 12px}
-#access button{font:600 16px/1.3 system-ui;width:100%;padding:15px;border:0;border-radius:12px;background:#1f1d1a;color:#fff}
+#access{position:sticky;bottom:0;background:#adc0f2;padding:18px 20px 24px}#access p{margin:4px 0 12px}
+#access button{font:600 16px/1.3 system-ui;width:100%;padding:15px;border:0;border-radius:12px;background:#1d2340;color:#fff}
 #setup{max-width:520px;margin:auto;padding:36px 24px}
 #setup h1{font-size:30px;line-height:1.2;letter-spacing:-.02em;margin:0 0 12px}#setup p{margin:0 0 24px}
 #setup h2{font-size:18px;margin:0 0 4px}
-#setup button{font:600 16px/1.3 system-ui;width:100%;padding:16px;border:0;border-radius:12px;background:#ebe8e0;color:inherit}
-#setup #turnOn{background:#1f1d1a;color:#fff}
-#setup section{margin-bottom:32px}#setup section p{margin-bottom:12px}#setup .safe{color:#69655d;font-size:14px}
+#setup button{font:600 16px/1.3 system-ui;width:100%;padding:16px;border:0;border-radius:12px;background:#e6e9f4;color:inherit}
+#setup #turnOn{background:#1d2340;color:#fff}
+#setup section{margin-bottom:32px}#setup section p{margin-bottom:12px}#setup .safe{color:#5a6180;font-size:14px}
 </style></head><body>
 <div id="setup" hidden>
   <h1>Turn HoldUp on</h1>

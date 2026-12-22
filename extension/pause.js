@@ -1,13 +1,20 @@
 import { load, matchSite } from "./rules.js";
 import { mountPause } from "./pauseview.js";
+import { showIntro } from "./intro.js";
+
+const page = document.querySelector(".pause");
+page.dataset.theme = localStorage.theme || "mist"; // straight away, so the wrong colours never flash
 
 const url = new URLSearchParams(location.search).get("u") || "";
 const root = document.getElementById("root");
-const site = matchSite(url, (await load()).sites);
+const { sites, settings } = await load();
+const site = matchSite(url, sites);
+page.dataset.theme = localStorage.theme = settings.theme;
 
 chrome.storage.onChanged.addListener((c) => { if (c.brk) location.reload(); });
 
 if (site) {
+  await showIntro(root, site); // only the first time
   mountPause(root, {
     site,
     onGo: () => location.replace(url),

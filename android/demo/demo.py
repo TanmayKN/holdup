@@ -122,7 +122,7 @@ def install():
         if "Success" not in r.stdout: stop(f"Couldn't install {file}: {r.stdout}{r.stderr}")
 
     # Put Vidtown on the list with short timers, so the test doesn't take all day
-    data = {"sites": [VIDTOWN], "settings": {"screen": "bars", "wait": 5, "minutes": 1, "lock": 10, "extra": True}}
+    data = {"sites": [VIDTOWN], "settings": {"theme": "sunny", "screen": "bars", "wait": 5, "minutes": 1, "lock": 10, "extra": True}}
     xml = f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map><string name=\"data\">{escape(json.dumps(data))}</string></map>"
     (OUT / "holdup.xml").write_text(xml)
     adb("root"); adb("wait-for-device")
@@ -178,7 +178,7 @@ def tap_button(rgb):
     return True
 
 
-DARK, LIGHT = (0x1F, 0x1D, 0x1A), (0xEB, 0xE8, 0xE0)  # the main button, and the one next to it
+DARK, LIGHT = (0x1F, 0x1D, 0x1A), (0xEB, 0xE8, 0xE0)  # the main button, and the one next to it, in the Sunny theme
 
 
 # ---------- the tests ----------

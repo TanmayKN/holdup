@@ -48,18 +48,31 @@ const bars = {
   },
 };
 
+// How full your lungs are, 0 to 1, t seconds in: in for 4, hold for 2, out for 4
+function lungs(t) {
+  const c = Math.max(0, t) % 10;
+  const full = c < 4 ? c / 4 : c < 6 ? 1 : 1 - (c - 6) / 4;
+  return (1 - Math.cos(full * Math.PI)) / 2;
+}
 const breathe = {
   name: "Breathing", about: "In for 4, hold for 2, out for 4",
   start(stage, o) {
-    const box = el("div", "breathe"), ball = el("i"), word = el("strong");
-    box.append(ball, word); stage.append(box);
+    const box = el("div", "breathe"), ball = el("i", "ball"), word = el("strong");
+    const halos = [3, 2, 1].map((n) => { const h = el("i", "halo"); h.n = n; return h; });
+    box.append(...halos, ball, word); stage.append(box);
+    const page = stage.closest(".pause"), still = calm();
     return countdown(o, (t) => {
-      const c = t % 10;
-      const size = c < 4 ? c / 4 : c < 6 ? 1 : 1 - (c - 6) / 4;
-      const soft = (1 - Math.cos(size * Math.PI)) / 2;
+      const c = t % 10, now = still ? 0.7 : lungs(t);
+      ball.style.transform = `scale(${0.64 + 0.36 * now})`; // never smaller than the words on it
+      for (const h of halos) { // each halo is bigger, and a little behind the one inside it
+        const l = still ? 0.7 : lungs(t - h.n * 0.22);
+        h.style.transform = `scale(${0.64 + 0.36 * l + h.n * (0.04 + 0.2 * l)})`;
+      }
+      page?.style.setProperty("--breath", now); // the light behind the page breathes too
       const text = c < 4 ? "Breathe in" : c < 6 ? "Hold" : "Breathe out";
       if (word.textContent !== text) word.textContent = text;
-      ball.style.transform = `scale(${calm() ? 0.8 : 0.45 + 0.55 * soft})`;
+      const edge = c < 4 ? Math.min(c, 4 - c) : c < 6 ? Math.min(c - 4, 6 - c) : Math.min(c - 6, 10 - c);
+      word.style.opacity = still ? 1 : Math.min(1, edge / 0.35); // words melt into each other
     });
   },
 };
@@ -74,11 +87,21 @@ const fade = {
   start(stage, o) {
     const line = el("p", "fade"); stage.append(line);
     const first = Math.floor(Math.random() * LINES.length);
-    const each = Math.min(4, o.seconds);
+    const each = Math.min(4, o.seconds), still = calm();
     return countdown(o, (t) => {
       const text = LINES[(first + Math.floor(t / each)) % LINES.length];
-      if (line.textContent !== text) line.textContent = text;
-      line.style.opacity = calm() ? 1 : Math.min(1, Math.sin(((t % each) / each) * Math.PI) * 1.5);
+      if (line.title !== text) {
+        line.title = text;
+        line.replaceChildren(...text.split(" ").map((w) => el("span", "", w + " ")));
+      }
+      // Words come into focus one after the other, then drift away together
+      const at = t % each, gone = still ? 0 : Math.max(0, 1 - (each - at) / 0.7);
+      [...line.children].forEach((w, i) => {
+        const k = still ? 1 : 1 - (1 - Math.min(1, Math.max(0, (at - i * 0.1) / 0.8))) ** 3;
+        w.style.opacity = k * (1 - gone);
+        w.style.filter = k < 1 || gone ? `blur(${(1 - k + gone) * 8}px)` : "none";
+        w.style.transform = `translateY(${(1 - k) * 16 - gone * 12}px)`;
+      });
     });
   },
 };

@@ -55,6 +55,7 @@ export async function mountPause(root, { site, name = site, noun = "site", onGo,
     if (gone) return;
     reset();
     const set = preview ? { ...s.settings, ...preview } : s.settings;
+    root.closest(".pause")?.setAttribute("data-theme", set.theme);
     const now = preview ? { state: "wait", used: 0 } : stateOf(site, s);
 
     if (now.state === "open") return onGo();

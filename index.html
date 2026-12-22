@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>HoldUp demo</title>
-<meta name="claude:search" content="A clickable demo of HoldUp, a browser extension that puts a pause screen in front of distracting sites. A pretend browser opens a made-up video site behind a wait screen, and tapping the toolbar icon opens a panel to take a break of 15 minutes to a day or change the wait screen, time, extra minute and lock. Clean off-white with yellow. Similar to ScreenZen or One Sec.">
+<meta name="claude:search" content="A clickable demo of HoldUp, a browser extension that puts a pause screen in front of distracting sites. A pretend browser opens a made-up video site behind a wait screen, and tapping the toolbar icon opens a panel to take a break of 15 minutes to a day or change the wait screen, time, extra minute and lock. Five colour themes, from a blue gradient to sunny yellow. Similar to ScreenZen or One Sec.">
 <meta name="viewport" content="width=device-width">
 <link rel="stylesheet" href="extension/pause.css"><link rel="stylesheet" href="extension/panel.css">
 <style>
 :root{color-scheme:light}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:#ffc845;color:#1f1d1a;font:16px/1.5 system-ui,sans-serif;min-height:100vh;padding:20px 16px}
+body{margin:0;background:linear-gradient(135deg,#c9c4ea,#b9cbe6 52%,#b5dadb) fixed;color:#1d2340;font:16px/1.5 system-ui,sans-serif;min-height:100vh;padding:20px 16px}
 main{max-width:900px;margin:auto}
 .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
 h1.t{font-size:20px;margin:0}
@@ -60,7 +60,7 @@ async function visit() {
   $("addr").textContent = SITE;
   if ((await now()).state === "open") return feed();
   view = "pause";
-  screen.innerHTML = '<div class="pause"><div class="view"></div></div>';
+  screen.innerHTML = '<div class="pause" data-theme="mist"><div class="view"></div></div>';
   stop = await mountPause(screen.querySelector(".view"), { site: SITE, onGo: feed, onLeave: blank });
 }
 function feed() {

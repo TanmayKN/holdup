@@ -1,6 +1,7 @@
 // The rules: which sites are paused, and what state each one is in right now.
 export const DEFAULTS = {
   screen: "bars",      // which wait screen, see screens.js ("random" = surprise me)
+  theme: "mist",       // mist, sunny, sunset, forest or night. The colours are in pause.css
   wait: 10,            // seconds to wait before a site can open
   mode: "fixed",       // "fixed" = always `minutes`, "slider" = pick up to `maxMinutes`
   minutes: 5,

@@ -65,6 +65,16 @@ async def main():
         ready = lambda: g.wait_for_selector(".go:enabled", timeout=15000)
         title = lambda: g.inner_text("h1")
 
+        # the explainer, once, before the first wait
+        await sets(minutes=7, lock=20); await go()
+        words = await g.inner_text(".intro")
+        ok("intro: explains the first time, with your settings", all(x in words for x in ("3 seconds", "fun.test", "7 minutes", "20 minutes")))
+        ok("intro: nothing can open behind it", await g.locator(".go").count() == 0)
+        await g.screenshot(path=SHOTS / "intro.png")
+        await g.click(".intro button"); await g.wait_for_selector(".go")
+        await go()
+        ok("intro: only shows once", await g.locator(".intro").count() == 0 and await g.locator(".go").count() == 1)
+
         # every wait screen
         for name in ["bars", "breathe", "fade", "slide", "hold", "type", "maths", "dots"]:
             await sets(screen=name, phrase="I choose this")
@@ -224,7 +234,7 @@ async def main():
         ok("feedback: shows as soon as the popup opens", await pop.is_visible(".ask .go"))
         await pop.screenshot(path=SHOTS / "popup-open.png")
         link = await pop.get_attribute(".ask .go", "href")
-        ok("feedback: opens the form with the version filled in", link.startswith("https://docs.google.com/forms/d/e/") and "entry.360952559=Chrome%202." in link)
+        ok("feedback: opens the form with the version filled in", link.startswith("https://docs.google.com/forms/d/e/") and "entry.360952559=Chrome%203." in link)
         await pop.locator(".ask").scroll_into_view_if_needed(); await pop.screenshot(path=SHOTS / "ask.png")
 
         # YouTube switches, on a small copy of YouTube's page
@@ -289,6 +299,16 @@ async def main():
         await y.goto("https://www.instagram.com/reels/"); await y.wait_for_url("https://www.instagram.com/", timeout=5000)
         ok("instagram: the Reels feed goes to the home page", True)
         await store(sites=kept); await sets(); await y.close()
+
+        # themes
+        await sets(); await pop.click("[data-tab=settings]")
+        for th in ("sunny", "sunset", "forest", "night", "mist"):
+            await pop.click(f"label:has([name=theme][value={th}])"); await pop.wait_for_timeout(150)
+            await sw.evaluate("async () => { const s = (await chrome.storage.local.get('settings')).settings; s.screen = 'breathe'; s.wait = 30; await chrome.storage.local.set({settings: s}) }")
+            await go(); await g.wait_for_timeout(3000)
+            ok(f"theme: {th} is used on the wait page and the popup", await g.get_attribute(".pause", "data-theme") == th and await pop.get_attribute(".panel", "data-theme") == th)
+            await g.screenshot(path=SHOTS / f"theme-{th}.png")
+        await pop.evaluate("scrollTo(0,0)"); await pop.screenshot(path=SHOTS / "theme-panel.png")
 
         # settings page
         await sets()

@@ -15,6 +15,8 @@ const choice = (key, text) => `
   <div class="row" role="radiogroup" aria-label="${text}"><span>${text}</span><span class="seg">
   <label><input type="radio" name="${key}" value="fixed">Fixed</label>
   <label><input type="radio" name="${key}" value="slider">Slider</label></span></div>`;
+const THEMES = { mist: "Mist", sunny: "Sunny", sunset: "Sunset", forest: "Forest", night: "Night" };
+const swatch = ([id, name]) => `<label><input type="radio" name="theme" value="${id}"><i data-swatch="${id}"></i>${name}</label>`;
 const chip = (id, name) => `<label><input type="radio" name="screen" value="${id}">${name}</label>`;
 
 // Stops on the break slider, in minutes
@@ -59,6 +61,8 @@ const html = (noun) => `
     <div class="busy"><b class="big"></b><p class="what"></p><button class="end"></button></div>
   </div>
   <div data-page="settings">
+    <h2>Theme</h2>
+    <div class="themes" role="radiogroup" aria-label="Theme">${Object.entries(THEMES).map(swatch).join("")}</div>
     <h2>Wait screen</h2>
     <div class="chips">${Object.entries(SCREENS).map(([id, s]) => chip(id, s.name)).join("")}${chip("random", "Surprise me")}</div>
     ${number("wait", "Wait", 3, 300, 5, "sec")}
@@ -139,6 +143,7 @@ export async function mountPanel(root, { tabUrl, apps, version = "", tab = "site
   async function draw() {
     const s = await load();
     settings = s.settings;
+    root.dataset.theme = settings.theme;
     if (apps) drawApps(s); else drawSites(s);
     drawSettings(s);
   }

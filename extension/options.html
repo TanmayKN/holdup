@@ -5,10 +5,10 @@
 <title>HoldUp settings</title>
 <link rel="stylesheet" href="pause.css"><link rel="stylesheet" href="panel.css">
 <style>
-body { margin: 0; display: grid; grid-template-columns: 400px minmax(0, 1fr); background: #fbfaf7; }
-#panel { padding: 24px; }
-.pause { position: sticky; top: 0; height: 100vh; overflow: auto; border-left: 1px solid #ebe8e0; }
-@media (max-width: 760px) { body { grid-template-columns: minmax(0, 1fr); } .pause { position: static; height: auto; min-height: 520px; border: 0; } }
+body { margin: 0; display: grid; grid-template-columns: 400px minmax(0, 1fr); }
+#panel { padding: 24px; min-height: 100vh; }
+.pause { position: sticky; top: 0; height: 100vh; min-height: 640px; }
+@media (max-width: 760px) { body { grid-template-columns: minmax(0, 1fr); } .pause { position: relative; height: auto; min-height: 560px; } }
 </style>
 </head>
 <body>
