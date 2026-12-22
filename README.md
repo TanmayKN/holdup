@@ -65,7 +65,11 @@ Then open http://localhost:8000.
 
 ## Privacy
 
-Your list, settings and daily counts stay in your browser. Nothing is sent anywhere. The feedback link in Settings opens a Google Form, which only gets what you type and your HoldUp version.
+Your list, settings and daily counts stay in your browser. Nothing is sent anywhere. HoldUp checks the addresses of your open tabs only to see if one is on your list. It has no account, no ads and no tracking.
+
+On YouTube and Instagram it can hide Shorts, thumbnails, autoplay and Reels, and show your time spent. For other sites, Chrome asks you before the time spent timer can show there, and HoldUp gives that access back when you take the site off your list.
+
+The feedback link opens a Google Form, which only gets what you type and your HoldUp version.
 
 ## Tests
 
