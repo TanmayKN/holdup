@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A pretend video app for testing HoldUp. It turns into a floating video when you go home. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.tanmay.vidtown" android:versionCode="1" android:versionName="1.0">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
+    <application android:label="Vidtown" android:icon="@drawable/icon" android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <!-- windowLightStatusBar stands in for supportsPictureInPicture, which these old build tools
+             don't know. build.py swaps the ID in the finished manifest. -->
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
+            android:windowLightStatusBar="true">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity>
+    </application>
+</manifest>

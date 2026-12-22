@@ -61,3 +61,11 @@ Your list, settings and daily counts stay in your browser. Nothing is sent anywh
 
     pip install playwright && playwright install chromium
     python3 tests/test_extension.py
+
+Android timing rules (needs Java and Node): see `android/test`.
+
+To test the whole app on a pretend phone (macOS):
+
+    python3 android/demo/demo.py
+
+The first run downloads Android from Google (a few GB). It then installs HoldUp and Vidtown, a pretend video app, taps through everything, and saves pictures and a video in `android/demo/results`.

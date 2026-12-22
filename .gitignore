@@ -6,3 +6,8 @@ android/*.keystore
 *.apk
 *.idsig
 *.bundle
+android/demo/vidtown/build/
+android/demo/results/
+android/demo/emulator.log
+!android/demo/*.apk
+__pycache__/
