@@ -55,7 +55,7 @@ Then open http://localhost:8000.
 
 ## Privacy
 
-Your list, settings and daily counts stay in your browser. Nothing is sent anywhere.
+Your list, settings and daily counts stay in your browser. Nothing is sent anywhere. The feedback link in Settings opens a Google Form, which only gets what you type and your HoldUp version.
 
 ## Tests
 

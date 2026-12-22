@@ -60,3 +60,7 @@
 .panel li img { width: 36px; height: 36px; }
 .panel .row label small { display: block; font-size: 13px; color: var(--dim); }
 .panel .switch { flex: none; }
+.panel .ask { display: grid; gap: 8px; }
+.panel .ask .go { display: block; text-align: center; font-weight: 600; text-decoration: none; background: var(--ink); color: #fff; border-radius: 10px; padding: 12px; }
+.panel .ask p { margin: 0; }
+.panel .hint2 { font-size: 13px; color: var(--dim); }

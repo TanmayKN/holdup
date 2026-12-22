@@ -8,6 +8,8 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
 import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 
 /** The app itself: setup, app list, breaks and settings. */
 public class MainActivity extends Activity {
@@ -17,6 +19,10 @@ public class MainActivity extends Activity {
         Bridge() { super(MainActivity.this); }
 
         @JavascriptInterface public boolean isOn() { return BlockService.isOn(); }
+        @JavascriptInterface public String version() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
+            catch (android.content.pm.PackageManager.NameNotFoundException e) { return ""; }
+        }
         @JavascriptInterface public String apps() { return Apps.list(MainActivity.this); }
         @JavascriptInterface public void openAccessibility() { open(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)); }
         @JavascriptInterface public boolean islandOn() { return IslandService.isOn(); }
@@ -40,6 +46,12 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         page = new Page(this, "app.html", new Bridge());
         page.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | 0x10 /* light navigation bar */);
+        page.setWebViewClient(new WebViewClient() { // the feedback link opens in the browser
+            @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
+                if (url.startsWith("https://docs.google.com/forms/d/e/1FAIpQLSfhs661G2vmAGARlziRlhI8xnceNUgkcRWOkyaFgnkiKMXyfw/")) open(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                return true;
+            }
+        });
         setContentView(page);
     }
 

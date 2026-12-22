@@ -219,6 +219,12 @@ async def main():
         ok("spent: visible at the bottom without scrolling", b["y"] + b["height"] <= g.viewport_size["height"])
         await g.set_viewport_size({"width": 1280, "height": 620}); await g.screenshot(path=SHOTS / "spent-short.png")
 
+        # feedback form
+        await pop.reload(); await pop.click("[data-tab=settings]")
+        link = await pop.get_attribute(".ask .go", "href")
+        ok("feedback: opens the form with the version filled in", link.startswith("https://docs.google.com/forms/d/e/") and "entry.360952559=Chrome%202." in link)
+        await pop.locator(".ask").scroll_into_view_if_needed(); await pop.screenshot(path=SHOTS / "ask.png")
+
         # settings page
         await sets()
         o = await c.new_page()

@@ -18,7 +18,7 @@ window.refresh = () => {
   if (!wasOn) apps = JSON.parse(Native.apps());
   const tab = panel.querySelector("[data-tab][aria-pressed=true]")?.dataset.tab;
   wasOn = true;
-  mountPanel(panel, { apps, tab, onChange: checkAccess });
+  mountPanel(panel, { apps, tab, version: `Android ${Native.version()}`, onChange: checkAccess });
 };
 refresh();
 setInterval(() => { if (setup.hidden !== Native.isOn()) refresh(); else if (!access.hidden && Native.islandOn()) access.hidden = true; }, 1000); // notices the switch being flipped

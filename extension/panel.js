@@ -63,9 +63,15 @@ const html = (noun) => `
     ${number("maxLock", "Slider goes up to", 2, 720, 10, "min")}
     ${noun === "app" ? `<h2>When you leave the app</h2>
     <div class="row"><label for="island">Block its island too<small>Stops it playing and hides its pill</small></label><input type="checkbox" class="switch" id="island" data-key="island"></div>` : ""}
+    <h2>Got an idea or found a bug?</h2>
+    <div class="ask"><a class="go" target="_blank" rel="noopener">Tell us about it</a>
+    <p class="hint2">Opens a short Google Form. It doesn't collect your name or email.</p></div>
   </div>`;
 
-export async function mountPanel(root, { tabUrl, apps, tab = "sites", onChange = () => {} } = {}) {
+// The feedback form. The last part fills in its "HoldUp version" box
+const FEEDBACK = "https://docs.google.com/forms/d/e/1FAIpQLSfhs661G2vmAGARlziRlhI8xnceNUgkcRWOkyaFgnkiKMXyfw/viewform?usp=pp_url&entry.360952559=";
+
+export async function mountPanel(root, { tabUrl, apps, version = "", tab = "sites", onChange = () => {} } = {}) {
   const noun = apps ? "app" : "site";
   root.classList.add("panel");
   root.innerHTML = html(noun);
@@ -216,6 +222,7 @@ export async function mountPanel(root, { tabUrl, apps, tab = "sites", onChange =
     await chrome.storage.local.set({ settings: s });
     await draw(); onChange(settings);
   };
+  $(".ask .go").href = FEEDBACK + encodeURIComponent(version);
   if (apps) $("#search").oninput = draw;
   else $("#add").onsubmit = (e) => { e.preventDefault(); add($("#site").value); };
 

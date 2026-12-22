@@ -9,5 +9,5 @@ async function preview(settings) {
     site: "example.com", preview: settings, onGo() {}, onLeave: () => preview(settings),
   });
 }
-await mountPanel(document.getElementById("panel"), { tab: "settings", onChange: preview });
+await mountPanel(document.getElementById("panel"), { tab: "settings", onChange: preview, version: `Chrome ${chrome.runtime.getManifest().version}` });
 preview((await load()).settings);
