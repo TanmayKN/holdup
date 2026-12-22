@@ -63,3 +63,9 @@
 .panel .ask { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; margin-top: 22px; padding: 12px 14px; background: var(--soft); border-radius: 12px; }
 .panel .ask p { grid-column: 1; margin: 0; font-size: 13px; line-height: 1.35; }
 .panel .ask .go { grid-area: 1 / 2 / 3 / 3; font-weight: 600; text-decoration: none; background: var(--ink); color: #fff; border-radius: 10px; padding: 10px 14px; }
+.panel li .gear { display: grid; place-items: center; border-radius: 8px; }
+.panel li .gear svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.panel li .gear[aria-expanded=true] { background: var(--sun); }
+.panel li.more { display: block; background: var(--soft); border-radius: 12px; padding: 4px 14px; margin: 2px 0 8px; }
+.panel li.more label { display: block; width: auto; min-height: 0; }
+.panel li.more .row { min-height: 54px; }

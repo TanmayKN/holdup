@@ -14,6 +14,7 @@ export const DEFAULTS = {
   ytShorts: false,     // the YouTube switches, Chrome only. See youtube.js
   ytThumbs: false,
   ytAutoplay: false,
+  igReels: false,      // the Instagram switch, Chrome only. See instagram.js
   phrase: "I am choosing to open this",
 };
 const GRACE = 60000; // how long the "Time's up" choices stay up
@@ -47,6 +48,13 @@ export function clock(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000)), two = (n) => String(n).padStart(2, "0");
   const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
   return h ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`;
+}
+
+// What you type in the box: "insta" -> "instagram.com", "reddit" -> "reddit.com"
+const SHORT = { insta: "instagram", ig: "instagram", yt: "youtube", fb: "facebook", snap: "snapchat" };
+export function typedSite(text) {
+  const t = text.trim().toLowerCase();
+  return cleanSite(/^[a-z0-9-]+$/.test(t) ? (SHORT[t] || t) + ".com" : text);
 }
 
 export async function load() {

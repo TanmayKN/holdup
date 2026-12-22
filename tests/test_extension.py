@@ -234,12 +234,26 @@ async def main():
           <ytd-video-renderer id=video><ytd-thumbnail><a href=/watch?v=1><img id=pic src=data:, width=50 height=50></a></ytd-thumbnail><a id=title>Title</a></ytd-video-renderer>
           <button><div class=ytp-autonav-toggle-button aria-checked=true onclick="this.ariaChecked = this.ariaChecked === 'true' ? 'false' : 'true'">auto</div></button>"""
         await c.route("https://www.youtube.com/**", lambda r: r.fulfill(content_type="text/html", body=page))
-        await sets(); y = await c.new_page(); await y.goto("https://www.youtube.com/")
+        kept = (await sw.evaluate("chrome.storage.local.get('sites')"))["sites"]
+        soon = await sw.evaluate("Date.now() + 3600000")
+        away = {"until": soon, "extraUsed": False}
+        await sets(); await store(sites=[])
+        await pop.click("[data-tab=sites]")
+        await pop.fill("#site", "youtube"); await pop.press("#site", "Enter"); await pop.wait_for_selector("#ytShorts")
+        await pop.fill("#site", "insta"); await pop.press("#site", "Enter"); await pop.wait_for_selector("#igReels")
+        await pop.fill("#site", "reddit"); await pop.press("#site", "Enter"); await pop.wait_for_timeout(200)
+        got = (await sw.evaluate("chrome.storage.local.get('sites')"))["sites"]
+        ok("sites: short names work", got == ["instagram.com", "reddit.com", "youtube.com"])
+        ok("sites: settings icon only on YouTube and Instagram", await pop.locator(".gear").count() == 2)
+        await pop.screenshot(path=SHOTS / "insta.png")
+        await store(sessions={"youtube.com": away, "instagram.com": away})
+        y = await c.new_page(); await y.goto("https://www.youtube.com/")
         hidden = lambda q: y.evaluate("q => getComputedStyle(document.querySelector(q)).display === 'none'", q)
         await y.wait_for_timeout(1300)
         auto = lambda: y.get_attribute(".ytp-autonav-toggle-button", "aria-checked")
         ok("youtube: untouched when off", not await hidden("#shelf") and await auto() == "true")
-        await pop.click("[data-tab=settings]")
+        await pop.click("[id='gear-youtube.com']")
+        ok("sites: the icon opens that site's switches", await pop.is_visible("label[for=ytShorts]") and not await pop.is_visible("label[for=igReels]"))
         for k in ("ytShorts", "ytThumbs", "ytAutoplay"):
             await pop.click(f"label[for={k}]"); await pop.wait_for_timeout(150)
         await pop.locator("#ytThumbs").scroll_into_view_if_needed(); await pop.screenshot(path=SHOTS / "yt.png")
@@ -252,7 +266,29 @@ async def main():
         ok("youtube: a Shorts link opens as a video", True)
         await pop.click("label[for=ytShorts]"); await y.goto("https://www.youtube.com/"); await y.wait_for_timeout(500)
         ok("youtube: comes back when switched off", not await hidden("#shelf"))
-        await sets(); await y.close()
+        await pop.click("label[for=ytShorts]"); await y.wait_for_timeout(300)
+        await store(sites=["instagram.com"]); await y.wait_for_timeout(300)
+        ok("youtube: switches stop when it's off your list", not await hidden("#shelf"))
+
+        # Hide Reels, on a small copy of Instagram's page
+        insta = """<!doctype html><body><a id=menu href=/reels/>Reels</a><main>
+          <article id=reel><a href=/reels/AbC123xyz/>r</a><a href=/p/AbC123xyz/>t</a></article><article id=photo><a href=/p/Pho123xyz/>p</a></article>
+          <div role=tablist><a id=tab href=/someone/reels/>r</a><a id=tagged href=/someone/tagged/>t</a></div>
+          <a id=tile href=/someone/reel/AbC123xyz/>x</a><a id=exreel href=/p/AbC123xyz/><video></video>x</a><a id=exphoto href=/p/Pho123xyz/>x</a></main>"""
+        await c.route("https://www.instagram.com/**", lambda r: r.fulfill(content_type="text/html", body=insta))
+        await y.goto("https://www.instagram.com/"); await y.wait_for_timeout(300)
+        seen = lambda *q: y.evaluate("q => q.map(x => document.querySelector(x).checkVisibility({visibilityProperty: true}))", list(q))
+        reels, rest = ("#menu", "#reel", "#tab", "#tile", "#exreel"), ("#photo", "#tagged", "#exphoto")
+        ok("instagram: untouched when off", all(await seen(*reels, *rest)))
+        await pop.click("[id='gear-instagram.com']"); await pop.click("label[for=igReels]"); await y.wait_for_timeout(400)
+        ok("instagram: Reels hidden straight away", not any(await seen(*reels)))
+        ok("instagram: photos and the rest stay", all(await seen(*rest)))
+        await y.goto("https://www.instagram.com/reels/AbC123xyz/"); await y.wait_for_url("**/p/AbC123xyz/", timeout=5000)
+        await y.goto("https://www.instagram.com/someone/reel/AbC123xyz/"); await y.wait_for_url("**/p/AbC123xyz/", timeout=5000)
+        ok("instagram: a Reel link opens as one post", True)
+        await y.goto("https://www.instagram.com/reels/"); await y.wait_for_url("https://www.instagram.com/", timeout=5000)
+        ok("instagram: the Reels feed goes to the home page", True)
+        await store(sites=kept); await sets(); await y.close()
 
         # settings page
         await sets()

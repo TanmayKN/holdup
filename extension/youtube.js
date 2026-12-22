@@ -1,10 +1,12 @@
 // The YouTube switches: hide Shorts, hide thumbnails, no autoplay.
-// Runs only on youtube.com and does nothing while all three are off.
+// Runs only on youtube.com and does nothing while all three are off, or YouTube is not on your list.
 {
   let set = {};
   const page = document.documentElement;
 
-  function apply() {
+  async function apply() {
+    const { settings, sites } = await chrome.storage.local.get({ settings: {}, sites: [] });
+    set = sites.some((s) => /(^|\.)youtube\.com$/.test(s)) ? settings : {};
     page.classList.toggle("holdup-shorts", !!set.ytShorts);
     page.classList.toggle("holdup-thumbs", !!set.ytThumbs);
     tidy();
@@ -19,8 +21,8 @@
     if (set.ytAutoplay) document.querySelector('.ytp-autonav-toggle-button[aria-checked="true"]')?.click();
   }
 
-  chrome.storage.local.get({ settings: {} }).then((s) => { set = s.settings; apply(); });
-  chrome.storage.onChanged.addListener((c) => { if (c.settings) { set = c.settings.newValue || {}; apply(); } });
+  apply();
+  chrome.storage.onChanged.addListener((c) => { if (c.settings || c.sites) apply(); });
   document.addEventListener("yt-navigate-finish", tidy); // YouTube changes page without reloading
   setInterval(tidy, 1000);
 }

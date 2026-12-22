@@ -9,7 +9,7 @@ Puts a pause in front of distracting sites and apps. A Chrome extension and an A
 3. When time is up you can take 1 more minute, once.
 4. Then the site locks, for a fixed time or a time you pick on a slider.
 
-**YouTube switches (Chrome only):** hide Shorts, hide thumbnails, stop autoplay.
+**Settings icon next to a site (Chrome only):** YouTube can hide Shorts, hide thumbnails and stop autoplay. Instagram can hide Reels.
 
 **Breaks:** lock all your sites, or switch HoldUp off, for 15 minutes to 1 day.
 
@@ -54,6 +54,7 @@ Then open http://localhost:8000.
 | `extension/screens.js` | The wait screens. Copy one to make your own |
 | `extension/pauseview.js` | Draws the pause page |
 | `extension/youtube.js`, `youtube.css` | The YouTube switches |
+| `extension/instagram.js`, `instagram.css` | Hide Reels on Instagram |
 | `extension/panel.js` | The panel behind the toolbar icon: sites and settings |
 
 ## Privacy

@@ -1,0 +1,11 @@
+/* instagram.js puts this name on <html> when Hide Reels is on */
+
+/* The menu button, and the Reels tab on profiles */
+html.holdup-reels a[href="/reels/"] { display: none !important; }
+html.holdup-reels [role="tablist"] a[href$="/reels/"] { display: none !important; }
+
+/* Reels in the home feed */
+html.holdup-reels article:has(a[href^="/reels/"]) { display: none !important; }
+
+/* Reels in Explore and on profiles. The gap stays, so the page doesn't keep loading more */
+html.holdup-reels main a:is([href*="/reel/"], [href^="/p/"]:has(video), [href^="/p/"]:has(svg[aria-label="Reel"])) { visibility: hidden !important; }

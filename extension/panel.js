@@ -1,7 +1,7 @@
 // The panel behind the toolbar icon: your sites and all the settings.
 // Every change is saved straight away.
 // The Android app uses it too, with apps = [{ id, name, icon }].
-import { load, cleanSite, matchSite, clock, onBreak, canUndo, startBreak, endBreak } from "./rules.js";
+import { load, cleanSite, typedSite, matchSite, clock, onBreak, canUndo, startBreak, endBreak } from "./rules.js";
 import { SCREENS } from "./screens.js";
 
 const number = (key, text, min, max, step, unit) => `
@@ -22,10 +22,20 @@ const STOPS = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720, 1440];
 const long = (m) => m < 60 ? `${m} min` : m === 1440 ? "1 day" : m === 60 ? "1 hour" : `${m / 60} hours`;
 const at = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
+// Extra switches for some sites, behind the settings icon next to them
+const EXTRAS = {
+  "youtube.com": onOff("ytShorts", "Hide Shorts", "Shorts links open as normal videos")
+    + onOff("ytThumbs", "Hide thumbnails", "Titles stay, pictures go")
+    + onOff("ytAutoplay", "Stop autoplay", "The next video won't start by itself"),
+  "instagram.com": onOff("igReels", "Hide Reels", "Feed, Explore and profiles"),
+};
+const extrasFor = (site) => EXTRAS[Object.keys(EXTRAS).find((k) => site === k || site.endsWith("." + k))];
+const GEAR = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.6"/><circle cx="12" cy="12" r="6.6"/><path d="M12 2.4v3M12 18.600v3M2.400 12h3M18.600 12h3M5.200 5.200l2.100 2.100M16.700 16.700l2.100 2.100M18.800 5.200l-2.100 2.100M7.300 16.700l-2.100 2.100"/></svg>`;
+
 // The first tab: a list of sites you type, or a list of installed apps
 const SITES = `
     <button id="addThis" class="solid" hidden></button>
-    <form id="add"><input id="site" aria-label="Site to pause" placeholder="Add a site, like youtube.com" autocomplete="off" spellcheck="false"><button>Add</button></form>
+    <form id="add"><input id="site" aria-label="Site to pause" placeholder="Add a site, like insta" autocomplete="off" spellcheck="false"><button>Add</button></form>
     <p id="error" role="alert"></p>
     <ul id="list"></ul><p class="empty">No sites yet.</p>`;
 const APPS = `
@@ -65,10 +75,6 @@ const html = (noun) => `
     ${number("maxLock", "Slider goes up to", 2, 720, 10, "min")}
     ${noun === "app" ? `<h2>When you leave the app</h2>
     ${onOff("island", "Block its island too", "Stops it playing and hides its pill")}` : ""}
-    ${noun === "site" ? `<h2>YouTube</h2>
-    ${onOff("ytShorts", "Hide Shorts", "Shorts links open as normal videos")}
-    ${onOff("ytThumbs", "Hide thumbnails", "Titles stay, pictures go")}
-    ${onOff("ytAutoplay", "Stop autoplay", "The next video won't start by itself")}` : ""}
   </div>
   <footer class="ask"><b>Got an idea or found a bug?</b>
     <p>Please tell us, even if it's small or seems unrelated.</p>
@@ -161,13 +167,15 @@ export async function mountPanel(root, { tabUrl, apps, version = "", tab = "site
     }));
   }
 
+  let extrasOpen = null; // the site whose extra switches are showing
   function drawSites(s) {
     const here = /^https?:/.test(tabUrl || "") ? cleanSite(tabUrl) : null;
     $("#addThis").hidden = !here || !!matchSite(tabUrl, s.sites);
     $("#addThis").textContent = `Pause ${here}`;
     $("#addThis").onclick = () => add(here);
     $(".empty").hidden = s.sites.length > 0;
-    $("#list").replaceChildren(...s.sites.map((site) => {
+    const had = document.activeElement?.id;
+    $("#list").replaceChildren(...s.sites.flatMap((site) => {
       const li = document.createElement("li"), name = document.createElement("span");
       const used = document.createElement("small"), x = document.createElement("button");
       name.textContent = site;
@@ -179,8 +187,19 @@ export async function mountPanel(root, { tabUrl, apps, version = "", tab = "site
         draw(); onChange(settings);
       };
       li.append(name, used, x);
-      return li;
+      if (!extrasFor(site)) return li;
+
+      const more = document.createElement("li"), gear = document.createElement("button");
+      more.className = "more"; more.innerHTML = extrasFor(site); more.hidden = extrasOpen !== site;
+      gear.className = "gear"; gear.id = "gear-" + site; gear.innerHTML = GEAR;
+      gear.title = `Settings for ${site}`;
+      gear.setAttribute("aria-label", gear.title);
+      gear.setAttribute("aria-expanded", !more.hidden);
+      gear.onclick = () => { extrasOpen = more.hidden ? site : null; draw(); };
+      x.before(gear);
+      return [li, more];
     }));
+    if (had) document.getElementById(had)?.focus(); // the list was just redrawn
   }
 
   function drawSettings(s) {
@@ -199,12 +218,13 @@ export async function mountPanel(root, { tabUrl, apps, version = "", tab = "site
   }
 
   async function add(text) {
-    const site = cleanSite(text);
+    const site = typedSite(text);
     $("#error").textContent = site ? "" : "Type a site like youtube.com";
     if (!site) return;
     const { sites } = await load();
     if (!sites.includes(site)) await chrome.storage.local.set({ sites: [...sites, site].sort() });
     $("#site").value = "";
+    if (extrasFor(site)) extrasOpen = site;
     await draw(); onChange(settings);
   }
 
