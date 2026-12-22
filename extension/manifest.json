@@ -2,11 +2,15 @@
   "manifest_version": 3,
   "name": "HoldUp: Website Blocker and Time Limiter",
   "short_name": "HoldUp",
-  "version": "2.7",
+  "version": "2.8",
   "description": "Pause before distracting sites. A website blocker with time limits, daily limits and breaks, to help you focus and scroll less.",
   "minimum_chrome_version": "110",
   "permissions": ["storage", "tabs", "webNavigation", "alarms"],
   "background": { "service_worker": "background.js", "type": "module" },
+  "content_scripts": [{
+    "matches": ["https://www.youtube.com/*", "https://m.youtube.com/*"],
+    "js": ["youtube.js"], "css": ["youtube.css"], "run_at": "document_start"
+  }],
   "action": { "default_popup": "popup.html", "default_title": "HoldUp" },
   "options_ui": { "page": "options.html", "open_in_tab": true },
   "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" }

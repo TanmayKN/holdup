@@ -9,6 +9,8 @@ const number = (key, text, min, max, step, unit) => `
   <button type="button" data-step="-${step}" aria-label="Less">−</button>
   <input type="number" id="n-${key}" data-key="${key}" min="${min}" max="${max}"><small>${unit}</small>
   <button type="button" data-step="${step}" aria-label="More">+</button></span></div>`;
+const onOff = (key, text, about) => `
+  <div class="row"><label for="${key}">${text}${about ? `<small>${about}</small>` : ""}</label><input type="checkbox" class="switch" id="${key}" data-key="${key}"></div>`;
 const choice = (key, text) => `
   <div class="row" role="radiogroup" aria-label="${text}"><span>${text}</span><span class="seg">
   <label><input type="radio" name="${key}" value="fixed">Fixed</label>
@@ -57,16 +59,20 @@ const html = (noun) => `
     ${number("maxMinutes", "Slider goes up to", 2, 180, 5, "min")}
     ${number("opens", "Opens per day", 0, 50, 1, "")}
     <h2>When time is up</h2>
-    <div class="row"><label for="extra">Offer 1 more minute</label><input type="checkbox" class="switch" id="extra" data-key="extra"></div>
+    ${onOff("extra", "Offer 1 more minute")}
     ${choice("lockMode", "Choose lock with")}
     ${number("lock", "", 0, 720, 5, "min")}
     ${number("maxLock", "Slider goes up to", 2, 720, 10, "min")}
     ${noun === "app" ? `<h2>When you leave the app</h2>
-    <div class="row"><label for="island">Block its island too<small>Stops it playing and hides its pill</small></label><input type="checkbox" class="switch" id="island" data-key="island"></div>` : ""}
-    <h2>Got an idea or found a bug?</h2>
-    <div class="ask"><a class="go" target="_blank" rel="noopener">Tell us about it</a>
-    <p class="hint2">Opens a short Google Form. It doesn't collect your name or email.</p></div>
-  </div>`;
+    ${onOff("island", "Block its island too", "Stops it playing and hides its pill")}` : ""}
+    ${noun === "site" ? `<h2>YouTube</h2>
+    ${onOff("ytShorts", "Hide Shorts", "Shorts links open as normal videos")}
+    ${onOff("ytThumbs", "Hide thumbnails", "Titles stay, pictures go")}
+    ${onOff("ytAutoplay", "Stop autoplay", "The next video won't start by itself")}` : ""}
+  </div>
+  <footer class="ask"><b>Got an idea or found a bug?</b>
+    <p>Please tell us, even if it's small or seems unrelated.</p>
+    <a class="go" target="_blank" rel="noopener">Tell us</a></footer>`;
 
 // The feedback form. The last part fills in its "HoldUp version" box
 const FEEDBACK = "https://docs.google.com/forms/d/e/1FAIpQLSfhs661G2vmAGARlziRlhI8xnceNUgkcRWOkyaFgnkiKMXyfw/viewform?usp=pp_url&entry.360952559=";

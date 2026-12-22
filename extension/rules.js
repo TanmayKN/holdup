@@ -11,6 +11,9 @@ export const DEFAULTS = {
   maxLock: 60,
   opens: 10,           // opens per day, per site
   island: false,       // Android only: also block the app's island once you leave it
+  ytShorts: false,     // the YouTube switches, Chrome only. See youtube.js
+  ytThumbs: false,
+  ytAutoplay: false,
   phrase: "I am choosing to open this",
 };
 const GRACE = 60000; // how long the "Time's up" choices stay up

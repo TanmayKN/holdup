@@ -220,10 +220,39 @@ async def main():
         await g.set_viewport_size({"width": 1280, "height": 620}); await g.screenshot(path=SHOTS / "spent-short.png")
 
         # feedback form
-        await pop.reload(); await pop.click("[data-tab=settings]")
+        await pop.reload(); await pop.wait_for_selector("#list li")
+        ok("feedback: shows as soon as the popup opens", await pop.is_visible(".ask .go"))
+        await pop.screenshot(path=SHOTS / "popup-open.png")
         link = await pop.get_attribute(".ask .go", "href")
         ok("feedback: opens the form with the version filled in", link.startswith("https://docs.google.com/forms/d/e/") and "entry.360952559=Chrome%202." in link)
         await pop.locator(".ask").scroll_into_view_if_needed(); await pop.screenshot(path=SHOTS / "ask.png")
+
+        # YouTube switches, on a small copy of YouTube's page
+        page = """<!doctype html><body><ytd-guide-entry-renderer id=menu><a title=Shorts>Shorts</a></ytd-guide-entry-renderer>
+          <grid-shelf-view-model id=shelf><ytm-shorts-lockup-view-model><a href=/shorts/abc>x</a></ytm-shorts-lockup-view-model></grid-shelf-view-model>
+          <ytd-video-renderer id=short><a href=/shorts/abc>s</a></ytd-video-renderer>
+          <ytd-video-renderer id=video><ytd-thumbnail><a href=/watch?v=1><img id=pic src=data:, width=50 height=50></a></ytd-thumbnail><a id=title>Title</a></ytd-video-renderer>
+          <button><div class=ytp-autonav-toggle-button aria-checked=true onclick="this.ariaChecked = this.ariaChecked === 'true' ? 'false' : 'true'">auto</div></button>"""
+        await c.route("https://www.youtube.com/**", lambda r: r.fulfill(content_type="text/html", body=page))
+        await sets(); y = await c.new_page(); await y.goto("https://www.youtube.com/")
+        hidden = lambda q: y.evaluate("q => getComputedStyle(document.querySelector(q)).display === 'none'", q)
+        await y.wait_for_timeout(1300)
+        auto = lambda: y.get_attribute(".ytp-autonav-toggle-button", "aria-checked")
+        ok("youtube: untouched when off", not await hidden("#shelf") and await auto() == "true")
+        await pop.click("[data-tab=settings]")
+        for k in ("ytShorts", "ytThumbs", "ytAutoplay"):
+            await pop.click(f"label[for={k}]"); await pop.wait_for_timeout(150)
+        await pop.locator("#ytThumbs").scroll_into_view_if_needed(); await pop.screenshot(path=SHOTS / "yt.png")
+        await y.wait_for_timeout(1300)
+        ok("youtube: Shorts hidden straight away", all([await hidden("#menu"), await hidden("#shelf"), await hidden("#short")]))
+        ok("youtube: normal videos stay", not await hidden("#video") and await y.is_visible("#title"))
+        ok("youtube: thumbnails hidden", not await y.is_visible("#pic"))
+        ok("youtube: autoplay switched off, and stays off", await auto() == "false")
+        await y.goto("https://www.youtube.com/shorts/abc_-1"); await y.wait_for_url("**/watch?v=abc_-1", timeout=5000)
+        ok("youtube: a Shorts link opens as a video", True)
+        await pop.click("label[for=ytShorts]"); await y.goto("https://www.youtube.com/"); await y.wait_for_timeout(500)
+        ok("youtube: comes back when switched off", not await hidden("#shelf"))
+        await sets(); await y.close()
 
         # settings page
         await sets()

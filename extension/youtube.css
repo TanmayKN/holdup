@@ -1,0 +1,30 @@
+/* youtube.js puts these names on <html> when a switch is on */
+
+/* Hide Shorts: menu, shelves, search results, suggestions and channel tabs */
+html.holdup-shorts :is(
+  ytd-guide-entry-renderer:has(a[title="Shorts"]),
+  ytd-mini-guide-entry-renderer:has(a[title="Shorts"]),
+  ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+  ytm-pivot-bar-item-renderer:has(.pivot-shorts),
+  ytd-reel-shelf-renderer, ytm-reel-shelf-renderer,
+  ytd-rich-shelf-renderer[is-shorts],
+  ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+  grid-shelf-view-model:has(a[href^="/shorts/"]),
+  ytd-rich-item-renderer:has(a[href^="/shorts/"]),
+  ytd-video-renderer:has(a[href^="/shorts/"]),
+  ytd-grid-video-renderer:has(a[href^="/shorts/"]),
+  ytd-compact-video-renderer:has(a[href^="/shorts/"]),
+  ytd-notification-renderer:has(a[href^="/shorts/"]),
+  yt-lockup-view-model:has(a[href^="/shorts/"]),
+  ytm-shorts-lockup-view-model,
+  yt-tab-shape[tab-title="Shorts"]
+) { display: none !important; }
+
+/* Hide thumbnails: the picture goes, the title and link stay */
+html.holdup-thumbs :is(
+  ytd-thumbnail, ytd-playlist-thumbnail, yt-thumbnail-view-model, yt-collection-thumbnail-view-model,
+  ytm-shorts-lockup-view-model, ytd-expandable-metadata-renderer, ytd-macro-markers-list-item-renderer,
+  .ytp-videowall-still, .ytp-modern-videowall-still
+) :is(img, video, .ytp-videowall-still-image, .ytp-modern-videowall-still-image) { visibility: hidden !important; }
+html.holdup-thumbs :is(.ytp-videowall-still-image, .ytp-modern-videowall-still-image, .ytp-cued-thumbnail-overlay-image) { background-image: none !important; }
+html.holdup-thumbs :is(ytd-video-preview, #video-preview, ytd-moving-thumbnail-renderer) { display: none !important; }
