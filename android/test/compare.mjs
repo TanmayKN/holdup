@@ -9,6 +9,10 @@ if (mode === "make") {
   fs.writeFileSync(file, JSON.stringify(Array.from({ length: 20000 }, () => {
     const d = { settings: {}, sites: ["app"], sessions: {}, usage: { day: pick(today(new Date(base)), "2020-1-1", ""), counts: pick({}, { app: r(12) }) } };
     if (r(2)) d.settings = { extra: pick(true, false), lockMode: pick("fixed", "slider"), lock: pick(0, 1, 10, 60), opens: pick(0, 1, 5, 10) };
+    if (!r(3)) { // downtime around now, sometimes over midnight, sometimes ending or starting this very minute
+      const t = (off) => { const x = new Date(base + off * 60000); return [x.getHours(), x.getMinutes()].map((n) => String(n).padStart(2, "0")).join(":"); };
+      Object.assign(d.settings, { down: !!r(5), downFrom: t(pick(0, -1, 1, r(1440))), downTo: t(pick(0, 1, -1, r(1440))) });
+    }
     if (r(4)) { d.sessions.app = { until: base + near(), extraUsed: pick(true, false) }; if (r(2)) d.sessions.app.lock = pick(0, 1, 25); }
     if (!r(4)) d.brk = pick(null, { kind: pick("block", "off"), started: base - 9, until: base + near() });
     return { d, now: base };

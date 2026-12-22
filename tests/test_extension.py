@@ -1,10 +1,16 @@
 """Runs the extension in a real Chromium against made-up local sites."""
-import asyncio, http.server, tempfile, threading
+import asyncio, http.server, json, shutil, tempfile, threading
 from pathlib import Path
 from playwright.async_api import async_playwright
 
-EXT = str(Path(__file__).resolve().parent.parent / "extension")
+REAL = str(Path(__file__).resolve().parent.parent / "extension")
 SHOTS = Path(tempfile.gettempdir())
+# A copy that may already run on the made-up sites, because a test can't press Allow in Chrome's own box
+EXT = str(Path(tempfile.mkdtemp()) / "extension")
+shutil.copytree(REAL, EXT)
+_m = json.loads(Path(EXT, "manifest.json").read_text())
+_m["host_permissions"] = ["*://*.fun.test/*"]
+Path(EXT, "manifest.json").write_text(json.dumps(_m))
 
 
 class Site(http.server.BaseHTTPRequestHandler):
@@ -229,6 +235,29 @@ async def main():
         ok("spent: visible at the bottom without scrolling", b["y"] + b["height"] <= g.viewport_size["height"])
         await g.set_viewport_size({"width": 1280, "height": 620}); await g.screenshot(path=SHOTS / "spent-short.png")
 
+        # the timer on the site itself
+        pill = "#holdup-timer b"
+        far = {"until": await sw.evaluate("Date.now() + 3600000"), "extraUsed": False}
+        await sets(); await store(sessions={"fun.test": far}, spent={"day": day, "ms": {"fun.test": 65 * 60000}})
+        await g.goto(url); await g.wait_for_selector(pill)
+        ok("timer: shows today's time on the site", await g.inner_text(pill) == "1 h 5 min on fun.test today")
+        tb = await g.locator("#holdup-timer span").bounding_box()
+        ok("timer: small, and at the bottom", tb["height"] < 45 and tb["width"] < 330 and g.viewport_size["height"] - 60 < tb["y"] + tb["height"] <= g.viewport_size["height"])
+        ok("timer: clicks go through it", await g.evaluate("([x, y]) => document.elementFromPoint(x, y)?.id !== 'holdup-timer'", [tb["x"] + 20, tb["y"] + 10]))
+        await g.screenshot(path=SHOTS / "timer.png")
+        await store(spent={"day": day, "ms": {"fun.test": 80 * 60000}}); await g.wait_for_timeout(1300)
+        ok("timer: keeps counting", await g.inner_text(pill) == "1 h 20 min on fun.test today")
+        await pop.click("[data-tab=settings]")
+        ok("timer: on from the start", await pop.is_checked("#showTime"))
+        await pop.click("label[for=showTime]"); await g.wait_for_timeout(400)
+        ok("timer: the switch hides it", await g.locator("#holdup-timer").count() == 0)
+        await pop.click("label[for=showTime]"); await g.wait_for_selector(pill)
+        await store(sites=[]); await g.wait_for_timeout(400)
+        ok("timer: gone when the site is off your list", await g.locator("#holdup-timer").count() == 0)
+        await store(sites=["fun.test", "reddit.com", "youtube.com"]); await pop.reload(); await pop.wait_for_selector("#allow:not([hidden])")
+        ok("timer: offers a button only where Chrome needs your OK", await pop.inner_text("#allow") == "Show the timer on reddit.com")
+        await store(sites=["fun.test"]); await sets(); await go()
+
         # feedback form
         await pop.reload(); await pop.wait_for_selector("#list li")
         ok("feedback: shows as soon as the popup opens", await pop.is_visible(".ask .go"))
@@ -299,6 +328,29 @@ async def main():
         await y.goto("https://www.instagram.com/reels/"); await y.wait_for_url("https://www.instagram.com/", timeout=5000)
         ok("instagram: the Reels feed goes to the home page", True)
         await store(sites=kept); await sets(); await y.close()
+
+        # downtime
+        await sets(); await pop.click("[data-tab=break]")
+        ok("downtime: off from the start, times hidden", not await pop.is_checked("#down") and not await pop.is_visible("#downFrom"))
+        await pop.click("label[for=down]"); await pop.wait_for_selector("#downFrom")
+        ok("downtime: starts as 10 PM to 7 AM", await pop.input_value("#downFrom") == "22:00" and await pop.input_value("#downTo") == "07:00")
+        end = lambda h, m, f, t: pop.evaluate("""async ([h, m, f, t]) => { const r = await import("./rules.js"), at = new Date(2026, 5, 10, h, m);
+          const e = r.downtimeEnd({ down: true, downFrom: f, downTo: t }, +at); return e ? new Date(e).toString().slice(8, 10) + " " + new Date(e).toTimeString().slice(0, 5) : "" }""", [h, m, f, t])
+        ok("downtime: works past midnight", [await end(21, 59, "22:00", "07:00"), await end(22, 0, "22:00", "07:00"), await end(3, 0, "22:00", "07:00"), await end(7, 0, "22:00", "07:00")] == ["", "11 07:00", "10 07:00", ""])
+        ok("downtime: works in the daytime", [await end(8, 0, "09:00", "15:30"), await end(9, 0, "09:00", "15:30"), await end(15, 30, "09:00", "15:30"), await end(12, 0, "12:00", "12:00")] == ["", "10 15:30", "", ""])
+        clk = lambda mins: sw.evaluate("m => new Date(Date.now() + m * 60000).toTimeString().slice(0, 5)", mins)
+        await sets(); await store(sessions={"fun.test": {"until": await sw.evaluate("Date.now() + 3600000"), "extraUsed": False}}); await go()
+        ok("downtime: site is open before it starts", "REAL SITE" in await g.content())
+        await pop.reload(); await pop.click("[data-tab=break]"); await pop.click("label[for=down]"); await pop.wait_for_selector("#downFrom")
+        await pop.fill("#downFrom", await clk(-2)); await pop.fill("#downTo", await clk(130))
+        await g.wait_for_selector(".clock")
+        ok("downtime: locks a site you already have open", await title() == "It's downtime" and "open again at" in await g.inner_text(".note"))
+        ok("downtime: the popup says it's on", "On now, until" in await pop.inner_text("label[for=down]"))
+        await g.screenshot(path=SHOTS / "down.png"); await pop.screenshot(path=SHOTS / "down-panel.png")
+        ok("downtime: set to start again tomorrow", 20 * 3600000 < await sw.evaluate("async () => (await chrome.alarms.get('down')).scheduledTime - Date.now()") < 25 * 3600000)
+        await pop.click("label[for=down]"); await g.wait_for_timeout(900)
+        ok("downtime: switching it off lets you back in", await g.locator(".clock").count() == 0)
+        await sets(); await go()
 
         # themes
         await sets(); await pop.click("[data-tab=settings]")

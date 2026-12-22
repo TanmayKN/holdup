@@ -84,3 +84,6 @@
 .panel [data-swatch=sunset] { background: linear-gradient(135deg, #8a3d7a, #b3475a 50%, #d0702f); }
 .panel [data-swatch=forest] { background: linear-gradient(135deg, #1c463a, #2a634e 50%, #6b8c3c); }
 .panel [data-swatch=night] { background: linear-gradient(135deg, #10122b, #2c2350 60%, #57327a); }
+.panel #allow { width: 100%; margin-top: 10px; overflow-wrap: anywhere; }
+.panel .down { margin-top: 18px; padding: 6px 14px; background: var(--soft); border-radius: 12px; text-align: left; }
+.panel .down .row > [type=time]:not(.switch) { flex: 0 0 142px; background: #fff; border: 1px solid #8f8a80; border-radius: 10px; padding: 7px 10px; font-weight: 600; }

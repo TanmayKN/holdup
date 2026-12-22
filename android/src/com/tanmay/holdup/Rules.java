@@ -26,6 +26,7 @@ final class Rules {
         if (brk != null && now < brk.optLong("until")) return "off".equals(brk.optString("kind")) ? "open" : "locked";
 
         JSONObject set = obj(d, "settings"), last = obj(d, "sessions").optJSONObject(app);
+        if (downtime(set, now)) return "locked";
         if (last != null) {
             long until = last.optLong("until");
             if (now < until) return "open";
@@ -39,6 +40,20 @@ final class Rules {
         JSONObject usage = obj(d, "usage");
         int used = today(now).equals(usage.optString("day")) ? obj(usage, "counts").optInt(app) : 0;
         return used >= set.optInt("opens", 10) ? "done" : "wait";
+    }
+
+    /** Downtime locks everything every day between two times. It can run past midnight. */
+    static boolean downtime(JSONObject set, long now) {
+        if (!set.optBoolean("down")) return false;
+        int from = minutes(set.optString("downFrom", "22:00")), to = minutes(set.optString("downTo", "07:00"));
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(now);
+        int m = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
+        return from < to ? m >= from && m < to : from > to && (m >= from || m < to);
+    }
+
+    private static int minutes(String t) {
+        return Integer.parseInt(t.substring(0, 2)) * 60 + Integer.parseInt(t.substring(3, 5));
     }
 
     /** Should this app's island (media and other ongoing notifications) be blocked right now? */

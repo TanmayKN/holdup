@@ -11,7 +11,10 @@ const { sites, settings } = await load();
 const site = matchSite(url, sites);
 page.dataset.theme = localStorage.theme = settings.theme;
 
-chrome.storage.onChanged.addListener((c) => { if (c.brk) location.reload(); });
+const down = (s = {}) => [s.down, s.downFrom, s.downTo].join();
+chrome.storage.onChanged.addListener((c) => {
+  if (c.brk || (c.settings && down(c.settings.oldValue) !== down(c.settings.newValue))) location.reload();
+});
 
 if (site) {
   await showIntro(root, site); // only the first time

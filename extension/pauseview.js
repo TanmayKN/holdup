@@ -1,5 +1,5 @@
 // Draws the pause page for one site, whatever state it is in.
-import { clock, timeText, load, stateOf, openSite, oneMoreMinute, lockNow } from "./rules.js";
+import { clock, clockTime, timeText, load, stateOf, openSite, oneMoreMinute, lockNow } from "./rules.js";
 import { pickScreen } from "./screens.js";
 
 const HTML = `
@@ -76,8 +76,8 @@ export async function mountPause(root, { site, name = site, noun = "site", onGo,
     }
     go.hidden = now.state !== "wait";
     if (now.state === "locked") {
-      title.textContent = now.onBreak ? "You're on a break" : `${name} is locked`;
-      note.textContent = now.onBreak ? `All your ${noun}s are locked until it ends` : "";
+      title.textContent = now.onBreak ? "You're on a break" : now.downtime ? "It's downtime" : `${name} is locked`;
+      note.textContent = now.onBreak ? `All your ${noun}s are locked until it ends` : now.downtime ? `Your ${noun}s open again at ${clockTime(now.until)}` : "";
       const big = Object.assign(document.createElement("div"), { className: "clock" });
       big.classList.toggle("long", now.until - Date.now() >= 3600000);
       stage.append(big);
@@ -114,8 +114,8 @@ export async function mountPause(root, { site, name = site, noun = "site", onGo,
   }
   // Today's time, at the bottom. Refreshed because the last few seconds are saved a moment later
   const showSpent = async () => {
-    const { spent } = await load();
-    if (!gone) root.querySelector(".spent").textContent = `${timeText(spent.ms[site])} on ${name} today`;
+    const { spent, settings } = await load();
+    if (!gone) root.querySelector(".spent").textContent = settings.showTime ? `${timeText(spent.ms[site])} on ${name} today` : "";
   };
   const spentTimer = setInterval(showSpent, 2000);
 

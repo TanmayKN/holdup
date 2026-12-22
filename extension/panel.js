@@ -1,7 +1,7 @@
 // The panel behind the toolbar icon: your sites and all the settings.
 // Every change is saved straight away.
 // The Android app uses it too, with apps = [{ id, name, icon }].
-import { load, cleanSite, typedSite, matchSite, clock, onBreak, canUndo, startBreak, endBreak } from "./rules.js";
+import { load, cleanSite, typedSite, askFor, matchSite, clock, clockTime, downtimeEnd, onBreak, canUndo, startBreak, endBreak } from "./rules.js";
 import { SCREENS } from "./screens.js";
 
 const number = (key, text, min, max, step, unit) => `
@@ -22,7 +22,6 @@ const chip = (id, name) => `<label><input type="radio" name="screen" value="${id
 // Stops on the break slider, in minutes
 const STOPS = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480, 720, 1440];
 const long = (m) => m < 60 ? `${m} min` : m === 1440 ? "1 day" : m === 60 ? "1 hour" : `${m / 60} hours`;
-const at = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 // Extra switches for some sites, behind the settings icon next to them
 const EXTRAS = {
@@ -39,7 +38,8 @@ const SITES = `
     <button id="addThis" class="solid" hidden></button>
     <form id="add"><input id="site" aria-label="Site to pause" placeholder="Add a site, like insta" autocomplete="off" spellcheck="false"><button>Add</button></form>
     <p id="error" role="alert"></p>
-    <ul id="list"></ul><p class="empty">No sites yet.</p>`;
+    <ul id="list"></ul><p class="empty">No sites yet.</p>
+    <button id="allow" hidden></button>`;
 const APPS = `
     <input id="search" type="search" aria-label="Search apps" placeholder="Search apps" autocomplete="off">
     <ul id="list"></ul><p class="empty">No apps found.</p>`;
@@ -59,6 +59,11 @@ const html = (noun) => `
       <button class="solid start">Start break</button><p class="hint"></p>
     </div>
     <div class="busy"><b class="big"></b><p class="what"></p><button class="end"></button></div>
+    <div class="down">
+      ${onOff("down", "Downtime", " ")}
+      <div class="row" data-row="downFrom"><label for="downFrom">Downtime starts</label><input type="time" id="downFrom" data-key="downFrom"></div>
+      <div class="row" data-row="downTo"><label for="downTo">Uptime starts</label><input type="time" id="downTo" data-key="downTo"></div>
+    </div>
   </div>
   <div data-page="settings">
     <h2>Theme</h2>
@@ -72,6 +77,7 @@ const html = (noun) => `
     ${number("minutes", "", 1, 180, 1, "min")}
     ${number("maxMinutes", "Slider goes up to", 2, 180, 5, "min")}
     ${number("opens", "Opens per day", 0, 50, 1, "")}
+    ${noun === "site" ? onOff("showTime", "Show time spent", "Small timer at the bottom of the site") : ""}
     <h2>When time is up</h2>
     ${onOff("extra", "Offer 1 more minute")}
     ${choice("lockMode", "Choose lock with")}
@@ -120,7 +126,7 @@ export async function mountPanel(root, { tabUrl, apps, version = "", tab = "site
       $(".busy .big").textContent = clock(b.until - Date.now());
       $(".end").hidden = !canUndo(b);
     };
-    $(".what").textContent = `${b.kind === "block" ? `All your ${noun}s are locked` : "HoldUp is off"} until ${at(b.until)}`;
+    $(".what").textContent = `${b.kind === "block" ? `All your ${noun}s are locked` : "HoldUp is off"} until ${clockTime(b.until)}`;
     $(".end").textContent = b.kind === "block" ? "Undo" : "Turn HoldUp back on";
     timer = setInterval(tick, 250); tick();
   }
@@ -172,8 +178,24 @@ export async function mountPanel(root, { tabUrl, apps, version = "", tab = "site
     }));
   }
 
+  // Sites where Chrome still needs your OK before the timer can show
+  const askChrome = (sites) => {
+    const origins = sites.flatMap(askFor);
+    if (origins.length) chrome.permissions?.request({ origins }).then(draw, () => {});
+  };
+  async function drawAllow(s) {
+    const need = [];
+    if (s.settings.showTime && chrome.permissions)
+      for (const site of s.sites) if (askFor(site).length && !(await chrome.permissions.contains({ origins: askFor(site) }))) need.push(site);
+    const b = $("#allow");
+    b.hidden = !need.length;
+    b.textContent = need.length === 1 ? `Show the timer on ${need[0]}` : `Show the timer on ${need.length} more sites`;
+    b.onclick = () => askChrome(need);
+  }
+
   let extrasOpen = null; // the site whose extra switches are showing
   function drawSites(s) {
+    drawAllow(s);
     const here = /^https?:/.test(tabUrl || "") ? cleanSite(tabUrl) : null;
     $("#addThis").hidden = !here || !!matchSite(tabUrl, s.sites);
     $("#addThis").textContent = `Pause ${here}`;
@@ -215,6 +237,9 @@ export async function mountPanel(root, { tabUrl, apps, version = "", tab = "site
     root.querySelectorAll("[type=radio]").forEach((r) => { if (r.name !== "kind") r.checked = settings[r.name] === r.value; });
     drawBreak(onBreak(s));
     const row = (k) => $(`[data-row=${k}]`);
+    const down = downtimeEnd(settings);
+    row("downFrom").hidden = row("downTo").hidden = !settings.down;
+    $("[for=down] small").textContent = down ? `On now, until ${clockTime(down)}` : `Locks all your ${noun}s every day`;
     row("phrase").hidden = !["type", "random"].includes(settings.screen);
     row("maxMinutes").hidden = settings.mode !== "slider";
     row("maxLock").hidden = settings.lockMode !== "slider";
@@ -230,6 +255,7 @@ export async function mountPanel(root, { tabUrl, apps, version = "", tab = "site
     if (!sites.includes(site)) await chrome.storage.local.set({ sites: [...sites, site].sort() });
     $("#site").value = "";
     if (extrasFor(site)) extrasOpen = site;
+    if (settings.showTime) askChrome([site]);
     await draw(); onChange(settings);
   }
 

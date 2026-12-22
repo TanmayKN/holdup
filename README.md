@@ -9,6 +9,8 @@ Puts a pause in front of distracting sites and apps. A Chrome extension and an A
 3. When time is up you can take 1 more minute, once.
 4. Then the site locks, for a fixed time or a time you pick on a slider.
 
+**Downtime:** lock everything every day between two times, like 10 PM to 7 AM. It's in the Break tab.
+
 **Themes:** Mist, Sunny, Sunset, Forest and Night. Pick one in Settings, or add your own at the top of `pause.css`.
 
 **Settings icon next to a site (Chrome only):** YouTube can hide Shorts, hide thumbnails and stop autoplay. Instagram can hide Reels.
@@ -56,6 +58,7 @@ Then open http://localhost:8000.
 | `extension/screens.js` | The wait screens. Copy one to make your own |
 | `extension/pauseview.js` | Draws the pause page |
 | `extension/intro.js` | The explainer you see the first time |
+| `extension/timer.js` | The small timer at the bottom of a site |
 | `extension/youtube.js`, `youtube.css` | The YouTube switches |
 | `extension/instagram.js`, `instagram.css` | Hide Reels on Instagram |
 | `extension/panel.js` | The panel behind the toolbar icon: sites and settings |

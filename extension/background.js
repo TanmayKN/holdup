@@ -1,4 +1,4 @@
-import { load, matchSite, stateOf, today } from "./rules.js";
+import { load, matchSite, stateOf, today, askFor } from "./rules.js";
 
 async function check(tabId, url) {
   const s = await load();
@@ -19,7 +19,23 @@ chrome.webNavigation.onHistoryStateUpdated.addListener(onNav); // in-page naviga
 
 chrome.alarms.onAlarm.addListener((a) => { if (a.name !== "beat") checkAllTabs(); }); // time is up
 chrome.runtime.onStartup.addListener(checkAllTabs);
-chrome.storage.onChanged.addListener((c) => { if (c.sites || c.brk) checkAllTabs(); });
+chrome.storage.onChanged.addListener((c) => {
+  if (c.sites || c.brk || c.settings) checkAllTabs();
+  if (c.settings) setDowntime();
+});
+
+// Wake up when downtime starts, to lock tabs that are already open
+async function setDowntime() {
+  const { settings: { down, downFrom } } = await load();
+  if (!down) return chrome.alarms.clear("down");
+  const next = new Date();
+  next.setHours(+downFrom.slice(0, 2), +downFrom.slice(3), 0, 250);
+  if (next <= Date.now()) next.setDate(next.getDate() + 1);
+  await chrome.alarms.create("down", { when: +next });
+}
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === "down") setDowntime(); }); // and again tomorrow
+chrome.runtime.onStartup.addListener(setDowntime);
+chrome.runtime.onInstalled.addListener(setDowntime);
 
 // Time spent today: counts while a listed site is the tab you're looking at.
 // `seg` is the stretch being counted. The "beat" alarm saves it every 30 seconds,
@@ -51,3 +67,30 @@ chrome.windows.onFocusChanged.addListener(track);
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === "beat") track(); });
 // Chrome was closed: don't count the gap
 chrome.runtime.onStartup.addListener(() => { queue = queue.then(() => chrome.storage.local.set({ seg: null })); track(); });
+
+// The small timer on the site itself (timer.js). It can only run on sites Chrome has your OK for.
+let timers = Promise.resolve();
+const setTimers = () => (timers = timers.then(setTimersNow).catch(console.error));
+
+async function setTimersNow() {
+  const { sites } = await load(), matches = [];
+  for (const site of sites) {
+    const origins = askFor(site);
+    if (origins.length && (await chrome.permissions.contains({ origins }))) matches.push(...origins);
+  }
+  // Give back access to sites you took off the list
+  const { origins = [] } = await chrome.permissions.getAll();
+  const extra = origins.filter((o) => !matches.includes(o) && !chrome.runtime.getManifest().content_scripts.some((c) => c.matches.includes(o)));
+  if (extra.length) await chrome.permissions.remove({ origins: extra }).catch(() => {});
+
+  await chrome.scripting.unregisterContentScripts({ ids: ["timer"] }).catch(() => {}); // not there the first time
+  if (!matches.length) return;
+  await chrome.scripting.registerContentScripts([{ id: "timer", matches, js: ["timer.js"], runAt: "document_idle" }]);
+  for (const t of await chrome.tabs.query({ url: matches }))
+    chrome.scripting.executeScript({ target: { tabId: t.id }, files: ["timer.js"] }).catch(() => {}); // error pages
+}
+chrome.runtime.onInstalled.addListener(setTimers);
+chrome.runtime.onStartup.addListener(setTimers);
+chrome.permissions.onAdded.addListener(setTimers);
+chrome.permissions.onRemoved.addListener(setTimers);
+chrome.storage.onChanged.addListener((c) => { if (c.sites) setTimers(); });
