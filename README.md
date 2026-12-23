@@ -2,6 +2,8 @@
 
 Puts a pause in front of distracting sites and apps. A Chrome extension and an Android app that share the same code.
 
+**[Get HoldUp on the Chrome Web Store](https://chromewebstore.google.com/detail/holdup-focus-app-and-webs/knlfpkdmmfkidpalfepjlnpodnopoael)**
+
 ## What it does
 
 1. You open a site on your list and get a wait screen.
